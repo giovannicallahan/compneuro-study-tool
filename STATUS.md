@@ -67,3 +67,20 @@ _Last updated: 2026-11-30 by automated agent session_
 2. Run `python -c "import app; print('OK')"` and fix any import errors.
 3. Start PIVOT Step 5 — FitzHugh-Nagumo model in `models/new_models.py`.
 4. Address open question 1 (theme toggle visual sync).
+
+---
+
+## Reviewer notes for the next chat (2026-11-30)
+
+1. **The app does not start.** `import app` raises `InvalidComponentIdError`: preset id
+   `model-preset-stevens_power-loudness-(n=0.67)` contains `.`. Build preset ids from an
+   index (`model-preset-<model_id>-<n>`), never from the preset name. Add a test that imports
+   `app` and builds the layout for every `/model/<id>`; run it before every commit.
+2. Merge `models/presets.py` into the model records (one place per model), then delete it.
+3. Write the tests listed above under "Tests not yet written".
+4. Slider captions: show a sentence for moves below the default as well as above.
+5. Remove the legacy per-module pages and their callbacks once nothing links to them.
+6. Owner's requests to keep: 3D views where they help understanding, an in-depth guide on
+   how to use each model and what it is, a friendly UI, light/dark mode.
+7. Then continue with new models in batches of 4 (DIRECTION.md section 3).
+Work in a NEW chat per 12 coins; do not continue the old 47-coin parent task.
