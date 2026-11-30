@@ -1,0 +1,137 @@
+"""
+models/registry.py — Central model registry.
+
+Every model is a ModelRecord.  The generic layout and callbacks read from
+this registry; there is no per-model layout or callback code.
+
+Route:  /model/<id>
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Callable
+
+
+# ---------------------------------------------------------------------------
+# Data structures
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ParamSpec:
+    """One slider / parameter."""
+    name: str            # Python kwarg name
+    symbol: str          # e.g. "α"
+    label: str           # plain-language label shown in the UI
+    min: float
+    max: float
+    default: float
+    step: float
+    unit: str            # empty string if dimensionless
+    plain_meaning: str   # one sentence: what this number represents
+    up_effect: str       # one sentence: "when you raise it you see …"
+
+
+@dataclass
+class EquationStep:
+    """One step in the step-by-step equation reveal."""
+    latex: str           # the equation so far (MathJax)
+    narration: str       # what this term adds, in plain words
+
+
+@dataclass
+class ModelRecord:
+    # ── Identity ───────────────────────────────────────────────────────────
+    id: str
+    name: str
+    family: str          # e.g. "Perception and psychophysics"
+    level: str           # "intro" | "intermediate" | "advanced"
+    cogviz_id: str | None   # matches CogViz model_id if applicable
+
+    # ── Plain-language intro (shown before any symbols) ────────────────────
+    one_line: str
+    question_it_answers: str   # one plain sentence: "What does X do?"
+    everyday_example: str      # concrete, no jargon
+
+    # ── Parameters ────────────────────────────────────────────────────────
+    params: list[ParamSpec]
+
+    # ── Simulation ────────────────────────────────────────────────────────
+    # simulate(params_dict) -> dict of 1-D arrays; must include "x" and "y"
+    simulate: Callable[[dict], dict]
+
+    # ── Figure spec ────────────────────────────────────────────────────────
+    x_label: str         # including unit if any
+    y_label: str         # including unit if any
+
+    # ── Step-by-step equation ──────────────────────────────────────────────
+    equation_steps: list[EquationStep]
+
+    # ── Assumptions / caveats ──────────────────────────────────────────────
+    assumptions: list[str]
+    when_not_to_use: list[str]
+
+    # ── Check yourself (3 Q&A) ────────────────────────────────────────────
+    check_yourself: list[dict]  # [{"q": "...", "a": "..."}, ...]
+
+    # ── Go deeper (collapsed) ──────────────────────────────────────────────
+    expert: str          # Markdown; derivation, fitting, variants
+
+    # ── References (must be real) ─────────────────────────────────────────
+    references: list[dict]  # [{"authors":…, "year":…, "title":…, "journal":…, "url":…}]
+
+    # ── Presets ───────────────────────────────────────────────────────────
+    # [{"label": "High noise", "params": {"alpha": 0.5, ...}}, ...]
+    presets: list[dict] = field(default_factory=list)
+
+    # ── Navigation ────────────────────────────────────────────────────────
+    prerequisites: list[str] = field(default_factory=list)   # ids
+
+
+# ---------------------------------------------------------------------------
+# Registry container
+# ---------------------------------------------------------------------------
+
+_REGISTRY: dict[str, ModelRecord] = {}
+
+
+def register(record: ModelRecord) -> ModelRecord:
+    """Add a ModelRecord to the global registry.  Returns the record."""
+    _REGISTRY[record.id] = record
+    return record
+
+
+def get(model_id: str) -> ModelRecord | None:
+    """Return the ModelRecord for `model_id`, or None."""
+    return _REGISTRY.get(model_id)
+
+
+def all_records() -> list[ModelRecord]:
+    """Return all registered models in insertion order."""
+    return list(_REGISTRY.values())
+
+
+def by_family() -> dict[str, list[ModelRecord]]:
+    """Return models grouped by family name."""
+    out: dict[str, list[ModelRecord]] = {}
+    for rec in _REGISTRY.values():
+        out.setdefault(rec.family, []).append(rec)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Default parameter dict helper
+# ---------------------------------------------------------------------------
+
+def default_params(record: ModelRecord) -> dict[str, float]:
+    return {p.name: p.default for p in record.params}
+
+
+# ---------------------------------------------------------------------------
+# Import all model definitions (each file calls register())
+# ---------------------------------------------------------------------------
+
+from models import cogviz_models    # noqa: E402
+from models import existing_models  # noqa: E402
+from models import presets          # noqa: E402  (patches presets + equation step order)

@@ -1,67 +1,95 @@
-"""Navigation sidebar — accordion dropdown that persists across page changes."""
+"""Navigation sidebar — accordion + theme toggle."""
 
 import dash_bootstrap_components as dbc
-from dash import dcc, html
+from dash import dcc, html, Input, Output
 
 import config
-
-_MODULE_ICONS = {
-    "/neural-networks": "🧠",
-    "/dynamical-systems": "⚡",
-    "/bayesian": "🎲",
-    "/reinforcement-learning": "🏆",
-}
+from models.registry import by_family
 
 
 def make_sidebar(active_pathname: str) -> html.Div:
-    """Build the sidebar with a dbc.Accordion for each module.
+    """Build the sidebar: brand, theme toggle, model families, legacy module links."""
 
-    Each module expands to show its sub-topic links.
-    The accordion for the currently active module starts open.
-    """
+    # ── Model browser: one accordion item per family ───────────────────────
+    families = by_family()
     accordion_items = []
 
-    for route, name in config.ROUTES.items():
-        is_active = active_pathname.startswith(route)
-        icon = _MODULE_ICONS.get(route, "")
-        subtopics = config.MODULE_SUBTOPICS.get(route, [])
-
-        sub_links = [
+    for fam_name, records in families.items():
+        model_links = [
             dcc.Link(
-                st,
-                href=route,
+                rec.name,
+                href=f"/model/{rec.id}",
                 className="sidebar-subtopic-link",
             )
-            for st in subtopics
+            for rec in records
         ]
-
+        # Determine if any model in this family is active
+        is_active = any(active_pathname == f"/model/{rec.id}" for rec in records)
         accordion_items.append(
             dbc.AccordionItem(
-                children=sub_links,
-                title=f"{icon}  {name}",
-                item_id=route,
+                children=model_links,
+                title=fam_name,
+                item_id=fam_name,
             )
         )
 
     # Determine which accordion item to open
     active_item = None
-    for route in config.ROUTES:
-        if active_pathname.startswith(route):
-            active_item = route
-            break
+    if active_pathname.startswith("/model/"):
+        model_id = active_pathname[len("/model/"):]
+        for fam_name, records in families.items():
+            if any(rec.id == model_id for rec in records):
+                active_item = fam_name
+                break
+
+    # Also handle legacy module routes
+    _legacy_routes = {
+        "/neural-networks": "Neural Networks",
+        "/dynamical-systems": "Dynamical Systems",
+        "/bayesian": "Bayesian Models",
+        "/reinforcement-learning": "Reinforcement Learning",
+    }
+    legacy_links = []
+    for route, name in _legacy_routes.items():
+        style_extra = {"fontWeight": "700", "color": "var(--accent)"} if active_pathname == route else {}
+        legacy_links.append(
+            dcc.Link(
+                name,
+                href=route,
+                className="sidebar-subtopic-link",
+                style=style_extra,
+            )
+        )
 
     return html.Div(
         [
             # Brand / home link
             dcc.Link(
                 [
-                    html.H6("🧬 CompNeuro", className="mb-0 fw-bold"),
+                    html.H6("CompNeuro", className="mb-0 fw-bold",
+                            style={"letterSpacing": "0.02em"}),
                     html.Small("Study Tool"),
                 ],
                 href="/",
                 className="sidebar-brand",
             ),
-            html.Div("Modules", className="sidebar-section-label"),
+            # Theme toggle
+            html.Div(
+                [
+                    html.Span("Theme", style={"fontSize": "0.72rem", "color": "var(--muted)",
+                                              "marginRight": "0.5rem"}),
+                    dbc.Switch(
+                        id="theme-toggle",
+                        value=False,
+                        label="Light",
+                        style={"fontSize": "0.72rem"},
+                    ),
+                ],
+                style={"padding": "0.5rem 1rem", "borderBottom": "1px solid var(--border)",
+                       "display": "flex", "alignItems": "center"},
+            ),
+            # Model families
+            html.Div("Models", className="sidebar-section-label"),
             dbc.Accordion(
                 accordion_items,
                 active_item=active_item,
@@ -69,9 +97,9 @@ def make_sidebar(active_pathname: str) -> html.Div:
                 flush=True,
                 className="sidebar",
             ),
+            # Legacy modules
+            html.Div("Legacy modules", className="sidebar-section-label"),
+            html.Div(legacy_links),
         ],
         id="sidebar",
-        style={"position": "sticky", "top": 0, "height": "100vh",
-               "overflowY": "auto", "background": "#161b22",
-               "borderRight": "1px solid #30363d"},
     )

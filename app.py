@@ -1,5 +1,7 @@
 """CompNeuro Study Tool — Dash application entry point."""
 
+import os
+
 import dash
 import dash_bootstrap_components as dbc
 from dash import Input, Output, dcc, html
@@ -26,9 +28,30 @@ app.layout = dbc.Container(
     style={"backgroundColor": "#0f1117", "minHeight": "100vh", "padding": 0},
     children=[
         dcc.Location(id="url", refresh=False),
+        dcc.Store(id="theme-store", storage_type="local", data="dark"),
+        # Mobile top-nav (hidden on ≥576 px via CSS)
+        html.Div([
+            dcc.Link(
+                html.Span("CompNeuro", style={"fontWeight": "700",
+                                              "color": "var(--text)"}),
+                href="/",
+            ),
+            dbc.Button("Menu", id="sidebar-open-btn", size="sm",
+                       color="secondary", outline=True,
+                       style={"fontSize": "0.8rem"}),
+        ], className="top-nav-bar"),
+        # Mobile offcanvas sidebar
+        dbc.Offcanvas(
+            id="sidebar-offcanvas",
+            is_open=False,
+            placement="start",
+            className="offcanvas-sidebar",
+            title="CompNeuro",
+            children=[],  # filled by callback
+        ),
         dbc.Row(
             [
-                # Sidebar column — rendered by callback so accordion stays correct
+                # Sidebar column — rendered by callback so it stays current
                 dbc.Col(
                     id="sidebar-col",
                     children=[],
@@ -42,7 +65,7 @@ app.layout = dbc.Container(
                     children=[],
                     width=10,
                     className="py-4 px-5",
-                    style={"backgroundColor": "#0f1117", "minHeight": "100vh"},
+                    style={"backgroundColor": "var(--bg)", "minHeight": "100vh"},
                 ),
             ],
             className="g-0",
@@ -51,9 +74,10 @@ app.layout = dbc.Container(
 )
 
 # ---------------------------------------------------------------------------
-# Register module callbacks (must happen before app.run)
+# Register callbacks
 # ---------------------------------------------------------------------------
 def _register_all_callbacks():
+    # Legacy module callbacks (kept for the old module routes)
     from modules.neural_networks import callbacks as nn_cb
     from modules.dynamical_systems import callbacks as ds_cb
     from modules.bayesian import callbacks as bay_cb
@@ -64,8 +88,22 @@ def _register_all_callbacks():
     bay_cb.register(app)
     rl_cb.register(app)
 
+    # Generic model page callbacks (one set for all /model/<id> pages)
+    from models.generic_callbacks import register as reg_generic
+    reg_generic(app)
+
 
 _register_all_callbacks()
+
+# ---------------------------------------------------------------------------
+# Light/dark mode: clientside callback reads the store and sets html class.
+# Uses a separate dummy output so there is no store→store loop.
+# ---------------------------------------------------------------------------
+app.clientside_callback(
+    "(function(theme){if(theme==='light'){document.documentElement.classList.add('theme-light');}else{document.documentElement.classList.remove('theme-light');}return window.dash_clientside.no_update;})",
+    Output("theme-store", "modified_timestamp"),
+    Input("theme-store", "data"),
+)
 
 # ---------------------------------------------------------------------------
 # Top-level routing callback
@@ -78,18 +116,26 @@ _register_all_callbacks()
 def render_page(pathname):
     from components.sidebar import make_sidebar
 
-    sidebar = make_sidebar(pathname or "/")
+    path = pathname or "/"
+    sidebar = make_sidebar(path)
 
-    if pathname == "/neural-networks":
+    # Generic model page  /model/<id>
+    if path.startswith("/model/"):
+        model_id = path[len("/model/"):]
+        from models.generic_layout import render_model_page
+        return render_model_page(model_id), sidebar
+
+    # Legacy module pages
+    if path == "/neural-networks":
         from modules.neural_networks.layout import render
         return render(), sidebar
-    elif pathname == "/dynamical-systems":
+    elif path == "/dynamical-systems":
         from modules.dynamical_systems.layout import render
         return render(), sidebar
-    elif pathname == "/bayesian":
+    elif path == "/bayesian":
         from modules.bayesian.layout import render
         return render(), sidebar
-    elif pathname == "/reinforcement-learning":
+    elif path == "/reinforcement-learning":
         from modules.reinforcement_learning.layout import render
         return render(), sidebar
     else:
@@ -97,72 +143,100 @@ def render_page(pathname):
 
 
 # ---------------------------------------------------------------------------
+# Theme toggle: Switch value → store
+# ---------------------------------------------------------------------------
+@app.callback(
+    Output("theme-store", "data"),
+    Input("theme-toggle", "value"),
+    prevent_initial_call=True,
+)
+def _update_theme(is_light):
+    return "light" if is_light else "dark"
+
+
+# ---------------------------------------------------------------------------
+# Mobile offcanvas: open/close + fill with sidebar content
+# ---------------------------------------------------------------------------
+@app.callback(
+    Output("sidebar-offcanvas", "is_open"),
+    Output("sidebar-offcanvas", "children"),
+    Input("sidebar-open-btn", "n_clicks"),
+    State("url", "pathname"),
+    prevent_initial_call=True,
+)
+def _open_offcanvas(n_clicks, pathname):
+    from components.sidebar import make_sidebar
+    return True, make_sidebar(pathname or "/")
+
+
+# ---------------------------------------------------------------------------
 # Home page layout
 # ---------------------------------------------------------------------------
 def _home_page():
-    cards = []
-    icons = ["🧠", "⚡", "🎲", "🏆"]
-    accent_colors = ["#58a6ff", "#3fb950", "#d2a8ff", "#ffa657"]
+    from models.registry import by_family
 
-    for i, route in enumerate(config.ROUTES):
-        name = config.ROUTES[route]
-        desc = config.MODULE_DESCRIPTIONS[route]
-        subtopics = config.MODULE_SUBTOPICS[route]
-        cards.append(
-            dbc.Col(
-                dbc.Card(
-                    dbc.CardBody([
-                        html.H3(
-                            f"{icons[i]} {name}",
-                            className="card-title fw-bold",
-                            style={"color": accent_colors[i]},
-                        ),
-                        html.P(desc, className="card-text"),
-                        html.Ul(
-                            [html.Li(st, style={"fontSize": "0.85rem", "color": "#8b949e"}) for st in subtopics],
-                            className="mb-3",
-                        ),
-                        dcc.Link(
-                            dbc.Button("Start →", size="sm",
-                                       style={"backgroundColor": accent_colors[i],
-                                              "border": "none", "color": "#0f1117",
-                                              "fontWeight": "700"}),
-                            href=route,
-                        ),
-                    ]),
-                    className="module-card h-100",
-                    style={"borderColor": "#30363d"},
-                ),
-                md=6,
-                className="mb-4",
+    # Build the model browser section by family
+    families = by_family()
+    _ACCENT = ["#58a6ff", "#3fb950", "#d2a8ff", "#ffa657", "#f85149", "#79c0ff"]
+    family_rows = []
+    for fi, (fam_name, records) in enumerate(families.items()):
+        accent = _ACCENT[fi % len(_ACCENT)]
+        cards = []
+        for rec in records:
+            level_badge = {"intro": "success", "intermediate": "warning", "advanced": "danger"}
+            cards.append(
+                dbc.Col(
+                    dbc.Card(
+                        dbc.CardBody([
+                            html.Div([
+                                dbc.Badge(rec.level.capitalize(),
+                                          color=level_badge.get(rec.level, "secondary"),
+                                          className="me-1", style={"fontSize": "0.7rem"}),
+                            ], className="mb-1"),
+                            html.H6(rec.name, className="card-title fw-bold mb-1",
+                                    style={"fontSize": "0.92rem", "color": "var(--text)"}),
+                            html.P(rec.one_line, className="card-text",
+                                   style={"fontSize": "0.8rem", "color": "var(--muted)"}),
+                            dcc.Link(
+                                dbc.Button("Open", size="sm", outline=True,
+                                           style={"fontSize": "0.75rem",
+                                                  "borderColor": accent, "color": accent}),
+                                href=f"/model/{rec.id}",
+                            ),
+                        ]),
+                        className="module-card h-100",
+                        style={"borderColor": "var(--border)", "backgroundColor": "var(--surface)"},
+                    ),
+                    xs=12, sm=6, md=4, lg=3,
+                    className="mb-3",
+                )
             )
-        )
+        family_rows.append(html.Div([
+            html.H4(fam_name, style={"color": accent, "fontSize": "1rem",
+                                     "fontWeight": "700", "marginBottom": "0.75rem"}),
+            dbc.Row(cards, className="g-2"),
+            html.Hr(style={"borderColor": "var(--border)", "marginTop": "1.25rem"}),
+        ]))
 
     return html.Div([
         dbc.Row(dbc.Col([
             html.H1(config.APP_TITLE, className="fw-bold mb-1",
-                    style={"color": "#e6edf3"}),
-            html.P(config.APP_SUBTITLE, className="lead mb-4",
-                   style={"color": "#8b949e"}),
-            html.Hr(style={"borderColor": "#30363d"}),
-        ], width=12)),
-        dbc.Row(dbc.Col(
+                    style={"color": "var(--text)"}),
+            html.P(config.APP_SUBTITLE, className="lead mb-3",
+                   style={"color": "var(--muted)"}),
             dbc.Alert([
-                html.H5("📖 How to use this tool", className="alert-heading"),
+                html.H6("How to use", className="alert-heading mb-1",
+                        style={"fontWeight": "700"}),
                 html.P(
-                    "Each module contains interactive simulations with parameter sliders — "
-                    "adjust any slider and the chart updates instantly. "
-                    "The live code editor lets you write and run real Python "
-                    "(NumPy + SciPy + Plotly are pre-imported). "
-                    "Practice exercises offer progressive hints — click "
-                    "\"💡 Get a Hint\" as many times as you need before "
-                    "revealing the full solution.",
-                    className="mb-0",
+                    "Pick a model below. Each page shows an interactive chart with sliders, "
+                    "the equation revealed step by step, and check-yourself questions. "
+                    "Switch to Advanced view for derivations and fitting advice.",
+                    className="mb-0", style={"fontSize": "0.88rem"},
                 ),
             ], color="secondary", className="mb-4"),
-            width=12,
-        )),
-        dbc.Row(cards),
+            html.Hr(style={"borderColor": "var(--border)"}),
+        ], width=12)),
+        html.Div(family_rows),
     ])
 
 

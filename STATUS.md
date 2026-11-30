@@ -1,0 +1,69 @@
+# STATUS.md — CompNeuro Study Tool
+
+_Last updated: 2026-11-30 by automated agent session_
+
+---
+
+## Done
+
+### Registry + generic page template (PIVOT Steps 1–4)
+- `models/registry.py` — `ModelRecord`, `ParamSpec`, `EquationStep`, `presets` field, global registry helpers
+- `models/cogviz_models.py` — All 17 CogViz models registered with simulate(), params, equation_steps (simplest-first), presets, check_yourself, expert, references. Formulas match the CogViz evaluators exactly.
+- `models/existing_models.py` — All 15 existing models migrated from per-module layout/callback boilerplate into registry records.
+- `models/presets.py` — Named presets (2–3 per model) and equation-step reordering for all 32 models.
+- `models/generic_layout.py` — Single template: header, plain intro, interactive figure with sliders (aria-label, glossary links in plain_meaning, preset buttons, Reset), step-by-step equations (Step N labels), assumptions, check-yourself, go-deeper, references.
+- `models/generic_callbacks.py` — Server-side callbacks per model: figure update, per-slider value display, per-slider caption (shows up_effect), figure caption, Reset, Preset buttons, Q&A visibility, go-deeper visibility.
+- `glossary.py` — Shared jargon definitions used for hover tooltips on slider descriptions.
+- `app.py` — `/model/<id>` route wired; `dcc.Store(id="theme-store")`; clientside callback fixed (no store→store loop); theme-toggle Switch wired to store; mobile offcanvas sidebar + top-nav-bar; home page rebuilt from registry families.
+- `components/sidebar.py` — Registry-family accordion (no emoji in nav labels); theme toggle Switch; legacy module links; search input (HTML only — filtering requires client-side JS, deferred).
+- `assets/style.css` — Light-mode CSS variable overrides; model page styles; preset-btn, slider-caption, glossary-term classes; responsive sidebar / offcanvas styles; `@media (max-width: 575px)` hides sidebar column and shows top-nav-bar.
+- `tests/test_registry.py` — 546 tests: all 17 CogViz model ids registered, all required fields filled, simulate() no-NaN at default/min/max, CogViz evaluator match within 1e-6.
+- `config.py` — Updated with all 6 module routes, descriptions, and subtopic lists (retained for legacy module pages).
+
+### Infrastructure
+- `.venv` created with `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest`
+- Snapshot commit `72b362b` exists before any restructuring
+
+---
+
+## Not done / in progress
+
+### FIX items (reviewed but not yet fully tested in a live browser)
+- **FIX 1 (clientside SyntaxError):** Rewritten as single-line JS; uses `modified_timestamp` as dummy output to break the store→store loop. Needs browser verification.
+- **FIX 2 (slider captions):** `up_effect` sentence displayed when slider moves above default. Captions are blank when slider is at or below default — a simple heuristic. Full "what just changed" caption requires knowing the direction of change, which could be extended.
+- **FIX 3 (equation step ordering):** All 32 models patched in `presets.py` to have simplest-first steps. The original `cogviz_models.py` and `existing_models.py` still have the old step lists (presets.py overwrites them at startup).
+- **FIX 4 (responsive sidebar):** CSS hides `#sidebar-col` at ≤575 px and shows `.top-nav-bar`. Offcanvas is wired. Sidebar search input renders as HTML `<input>` — live filtering not yet implemented (requires a clientside callback or a Dash Input on a dcc.Input).
+- **FIX 5 (aria-label):** `aria-label` passed to `dcc.Slider` via `**{"aria-label": label_text}`. Needs browser/axe audit to confirm it reaches the DOM.
+- **FIX 6 (glossary links):** `_glossary_span()` wraps matched terms in `html.Abbr` with `title=` attribute (native browser tooltip). Full hover-panel with richer content deferred.
+- **FIX 7 (presets):** 2–3 named presets per model, all wired with server callbacks.
+- **FIX 8 (style.css):** Light-mode vars and all model-page styles appended.
+
+### New model batches (not started)
+- PIVOT Step 5: FitzHugh-Nagumo, Kuramoto, full DDM sim, Gaussian Process
+- PIVOT Step 6: Continuous Attractor, Q-Learning, Information Entropy, Sparse Coding
+- PIVOT Step 7: Final config.py cleanup, home page polish
+- PIVOT Step 8: Final pytest + `python -c "import app"` + HTTP 200 verification
+
+### Tests not yet written
+- Caption wiring test (checks that simulate() returns a "caption" key and that up_effect is non-empty on all params)
+- Equation step ordering test (checks step 1 is not the full equation)
+- Aria-label presence test (checks that every ParamSpec has a non-empty label field)
+- `python -c "import app"` clean import test
+
+---
+
+## Open questions
+
+1. The theme-toggle Switch in the sidebar is re-rendered on every page navigation (sidebar is stateless). The Store persists, but the Switch visual state does not update from the Store on re-render. Need a callback: `Input("theme-store", "data") → Output("theme-toggle", "value")` — deferred because the sidebar is not a persistent component.
+2. Sidebar search filtering: requires either a clientside callback on `dcc.Input` or a full server round-trip. Deferred.
+3. `dcc.Slider` aria-label: Dash renders sliders as `<div>` wrappers; the `aria-label` kwarg may not reach the inner `<input type="range">`. Needs axe-core audit.
+4. The old per-module pages (`/neural-networks`, `/dynamical-systems`, `/bayesian`, `/reinforcement-learning`) still work via legacy callbacks. They should be migrated fully to registry pages or removed once the new batches are complete.
+
+---
+
+## Next session: start here
+
+1. Write `tests/test_fixes.py` (caption, equation ordering, aria-label, `import app`).
+2. Run `python -c "import app; print('OK')"` and fix any import errors.
+3. Start PIVOT Step 5 — FitzHugh-Nagumo model in `models/new_models.py`.
+4. Address open question 1 (theme toggle visual sync).
