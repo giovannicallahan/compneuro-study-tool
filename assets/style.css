@@ -1,0 +1,330 @@
+/* CompNeuro Study Tool — Dark theme */
+
+:root {
+    --bg:           #0f1117;
+    --surface:      #161b22;
+    --surface2:     #1c2333;
+    --border:       #30363d;
+    --text:         #e6edf3;
+    --muted:        #8b949e;
+    --accent:       #58a6ff;
+    --accent2:      #3fb950;
+    --danger:       #f85149;
+    --warning:      #d29922;
+    --hint-bg:      #1a1200;
+    --hint-border:  #d29922;
+    --solution-bg:  #0d1f0d;
+    --solution-border: #3fb950;
+    --code-bg:      #0d1117;
+}
+
+/* ── Base ─────────────────────────────────────────────────── */
+html, body {
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* Bootstrap container */
+.container-fluid { background-color: var(--bg) !important; }
+
+/* Force Bootstrap card/alert backgrounds dark */
+.card { background-color: var(--surface) !important; border-color: var(--border) !important; color: var(--text) !important; }
+.card-body { background-color: var(--surface) !important; }
+.alert { background-color: var(--surface2) !important; border-color: var(--border) !important; color: var(--text) !important; }
+.alert-heading { color: var(--accent) !important; }
+.text-muted { color: var(--muted) !important; }
+
+/* ── Sidebar ──────────────────────────────────────────────── */
+#sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 0;
+}
+
+.sidebar-brand {
+    display: block;
+    padding: 1rem 1rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none !important;
+}
+
+.sidebar-brand h6 {
+    color: var(--text) !important;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.sidebar-brand small {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.sidebar-section-label {
+    padding: 0.75rem 1rem 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+/* Accordion inside sidebar */
+.sidebar .accordion-button {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border: none !important;
+    padding: 0.5rem 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: none !important;
+}
+
+.sidebar .accordion-button:not(.collapsed) {
+    background: var(--surface2) !important;
+    color: var(--accent) !important;
+    border-left: 3px solid var(--accent) !important;
+}
+
+.sidebar .accordion-button::after {
+    filter: invert(1);
+}
+
+.sidebar .accordion-item {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+.sidebar .accordion-body {
+    background: var(--surface2) !important;
+    padding: 0.25rem 0;
+}
+
+.sidebar-subtopic-link {
+    display: block;
+    padding: 0.3rem 1rem 0.3rem 2rem;
+    color: var(--muted) !important;
+    font-size: 0.82rem;
+    text-decoration: none !important;
+    border-left: 3px solid transparent;
+    transition: color 0.1s, border-color 0.1s;
+}
+
+.sidebar-subtopic-link:hover {
+    color: var(--text) !important;
+    background: rgba(88,166,255,0.08);
+}
+
+/* ── Page content ─────────────────────────────────────────── */
+#page-content {
+    background-color: var(--bg);
+    min-height: 100vh;
+}
+
+/* ── Typography ───────────────────────────────────────────── */
+h1, h2, h3, h4, h5, h6 { color: var(--text) !important; }
+p, li, span { color: var(--text); }
+hr { border-color: var(--border) !important; }
+
+.module-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    color: var(--text) !important;
+}
+
+.module-subtitle {
+    color: var(--muted) !important;
+    margin-bottom: 1.5rem;
+}
+
+.section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+}
+
+.explanation-text {
+    font-size: 0.91rem;
+    color: var(--text);
+}
+
+/* Markdown paragraphs */
+.explanation-text p, .explanation-text li { color: var(--text) !important; }
+
+/* ── Sub-topic selector (dbc.Select — plain <select>) ─────── */
+.subtopic-select {
+    background-color: var(--surface2) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    margin-bottom: 1.25rem;
+    cursor: pointer;
+}
+.subtopic-select:hover {
+    border-color: var(--accent) !important;
+}
+.subtopic-select:focus {
+    background-color: var(--surface2) !important;
+    border-color: var(--accent) !important;
+    color: var(--text) !important;
+    box-shadow: 0 0 0 2px rgba(88,166,255,0.2) !important;
+    outline: none;
+}
+/* Style the native <option> elements (browser-rendered, limited styling) */
+.subtopic-select option {
+    background-color: var(--surface2);
+    color: var(--text);
+}
+
+/* ── Parameter panel ──────────────────────────────────────── */
+.param-panel .card { background: var(--surface2) !important; }
+.param-panel label { color: var(--text) !important; font-size: 0.84rem; }
+
+/* Slider track / thumb */
+.rc-slider-rail { background-color: var(--border) !important; }
+.rc-slider-track { background-color: var(--accent) !important; }
+.rc-slider-handle { border-color: var(--accent) !important; background: var(--accent) !important; }
+
+/* Number input */
+.form-control {
+    background-color: var(--surface2) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+}
+.form-control:focus {
+    background-color: var(--surface2) !important;
+    border-color: var(--accent) !important;
+    color: var(--text) !important;
+    box-shadow: 0 0 0 2px rgba(88,166,255,0.2) !important;
+}
+.input-group-text {
+    background-color: var(--surface) !important;
+    border-color: var(--border) !important;
+    color: var(--muted) !important;
+}
+
+/* ── Code editor ──────────────────────────────────────────── */
+.code-editor-container {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+}
+
+.code-editor-toolbar {
+    background: #161b22;
+    padding: 0.4rem 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.code-output {
+    background: var(--code-bg);
+    color: #c9d1d9;
+    padding: 0.75rem;
+    font-family: "Cascadia Code", "Fira Mono", "Consolas", monospace;
+    font-size: 0.82rem;
+    min-height: 2rem;
+    white-space: pre-wrap;
+    border-top: 1px solid var(--border);
+}
+
+/* Run button */
+.btn-success {
+    background-color: #238636 !important;
+    border-color: #2ea043 !important;
+}
+.btn-success:hover { background-color: #2ea043 !important; }
+
+/* ── Hint / solution panels ───────────────────────────────── */
+.hint-card {
+    background: var(--hint-bg);
+    border: 1px solid var(--hint-border);
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.88rem;
+    color: #e3c16e !important;
+}
+
+.solution-card {
+    background: var(--solution-bg);
+    border: 1px solid var(--solution-border);
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.88rem;
+    color: #7ee787 !important;
+}
+
+.solution-card p, .solution-card code { color: #7ee787 !important; }
+
+.exercise-panel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem;
+    margin-top: 1rem;
+}
+
+.exercise-title { font-weight: 700; margin-bottom: 0.5rem; color: var(--text); }
+
+/* Hint / solution buttons */
+.btn-warning { background-color: var(--warning) !important; border-color: var(--warning) !important; color: #000 !important; }
+.btn-outline-warning { border-color: var(--warning) !important; color: var(--warning) !important; }
+.btn-outline-success { border-color: var(--accent2) !important; color: var(--accent2) !important; }
+
+/* ── Reference card ───────────────────────────────────────── */
+.ref-entry {
+    font-size: 0.85rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+}
+.ref-entry:last-child { border-bottom: none; }
+.ref-entry a { color: var(--accent) !important; text-decoration: none; }
+.ref-entry a:hover { text-decoration: underline; }
+
+/* ── Home page module cards ───────────────────────────────── */
+.module-card { transition: box-shadow 0.15s, border-color 0.15s; cursor: pointer; height: 100%; }
+.module-card:hover {
+    box-shadow: 0 0 0 1px var(--accent), 0 4px 24px rgba(88,166,255,0.15) !important;
+    border-color: var(--accent) !important;
+}
+.module-card .card-text { color: var(--muted) !important; }
+
+/* ── Charts ───────────────────────────────────────────────── */
+.chart-wrapper { min-height: 320px; }
+
+/* Make Plotly modal/tooltip dark */
+.plotly-notifier { background: var(--surface2) !important; }
+
+/* ── Bootstrap list-group dark ────────────────────────────── */
+.list-group-item {
+    background-color: var(--surface2) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+}
+
+/* ── Scrollbar ────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
