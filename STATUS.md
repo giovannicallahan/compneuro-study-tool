@@ -84,3 +84,22 @@ _Last updated: 2026-11-30 by automated agent session_
    how to use each model and what it is, a friendly UI, light/dark mode.
 7. Then continue with new models in batches of 4 (DIRECTION.md section 3).
 Work in a NEW chat per 12 coins; do not continue the old 47-coin parent task.
+
+## Reviewer browser check (2026-11-30, after the slider fix)
+
+Verified in a browser: pages render (text, sliders, chart), sliders work by keyboard,
+slider captions appear, presets apply, no duplicate callback outputs, 549 tests pass.
+Still open, in this order:
+
+1. JS console error "Unexpected token ':'": the page loads `dash_ace.min.js.map` as a
+   script. Import `dash_ace` only when `COMPNEURO_ENABLE_EDITOR=1` (DIRECTION.md section 4).
+2. Figure text description is empty (`model-fig-caption-<id>` has no text). Fill it with one
+   sentence per figure; add a test.
+3. Reset: on `ddm_rt`, Sensitivity lands on 10.1, not 10 (slider min/step do not line up
+   with the default). Make every default sit on a step; add a test. Reset should also clear
+   the slider captions.
+4. Narrow screens (300-375 px): side padding is far too wide, so the text column is tiny
+   and the chart is cut off on the right. Use about 16 px gutters and let the chart fill
+   the width.
+5. `test_every_model_page_builds` must fail with the real exception text.
+6. Commit, then continue with the earlier reviewer notes (items 2-7).
