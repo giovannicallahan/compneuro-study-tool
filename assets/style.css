@@ -433,7 +433,7 @@ html.theme-light #page-content { background-color: var(--bg) !important; }
     justify-content: space-between;
 }
 
-@media (max-width: 575px) {
+@media (max-width: 767.98px) {
     .top-nav-bar { display: flex; }
     #sidebar-col { display: none; }
 

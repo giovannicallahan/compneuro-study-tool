@@ -835,7 +835,7 @@ register(ModelRecord(
         ),
         EquationStep(
             r'\sigma^2_{\text{post}} = \frac{1}{1/\sigma^2_0 + 1/\sigma^2_L}',
-            'Posterior variance: the harmonic mean of prior and likelihood precisions. Always narrower than either alone.',
+            'Posterior variance: the inverse of the sum of the prior and likelihood precisions. Always narrower than either alone.',
         ),
         EquationStep(
             r'\mu_{\text{post}} = \sigma^2_{\text{post}} \left(\frac{\mu_0}{\sigma^2_0} + \frac{x}{\sigma^2_L}\right)',
@@ -937,7 +937,7 @@ register(ModelRecord(
         {"q": "What does the Kalman gain K = 1 mean?",
          "a": "Fully trust the observation and ignore the prior. Occurs when R → 0 (perfect sensor)."},
         {"q": "In steady state, what determines the Kalman gain?",
-         "a": "K_∞ = √Q / (√Q + √R) (approximately). It balances how rapidly the state changes (Q) against how noisy observations are (R)."},
+          "a": "K_∞ = (−Q + √(Q² + 4QR)) / (2R). At Q = R = 1 this gives K_∞ ≈ 0.618. It balances how rapidly the state changes (Q) against how noisy observations are (R)."},
         {"q": "How does the Kalman filter relate to Bayesian inference?",
          "a": "It is exactly Bayes' rule applied to a linear-Gaussian dynamical system. The predict step inflates the prior; the update step sharpens it with the new observation."},
     ],
