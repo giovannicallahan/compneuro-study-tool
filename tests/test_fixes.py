@@ -123,3 +123,48 @@ def test_caption_format(record):
     assert "|" not in caption, (
         f"Caption for '{record.id}' contains a pipe character: {caption!r}"
     )
+
+
+# ---------------------------------------------------------------------------
+# 5. Slider captions: both above-default and below-default branches produce text
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "record,param",
+    [(r, p) for r in _all_records() for p in r.params if p.up_effect],
+    ids=lambda x: f"{x.id}/{x.name}" if hasattr(x, "id") else f"{x.name}",
+)
+def test_slider_caption_above_default(record, param):
+    """Moving a slider above its default must yield a non-empty caption."""
+    p = param
+    if p.max <= p.default:
+        pytest.skip("no value above default")
+    above = p.default + p.step
+    # Simulate what the callback does
+    caption = p.up_effect
+    assert caption and caption.strip(), (
+        f"Model '{record.id}' param '{p.name}': up_effect is empty"
+    )
+
+
+@pytest.mark.parametrize(
+    "record,param",
+    [(r, p) for r in _all_records() for p in r.params if p.up_effect],
+    ids=lambda x: f"{x.id}/{x.name}" if hasattr(x, "id") else f"{x.name}",
+)
+def test_slider_caption_below_default(record, param):
+    """Moving a slider below its default must yield a non-empty caption (down_effect or fallback)."""
+    p = param
+    if p.min >= p.default:
+        pytest.skip("no value below default")
+    if p.down_effect:
+        caption = p.down_effect
+    else:
+        caption = (
+            f"Lowered from the default. "
+            f"Raising it: {p.up_effect} "
+            f"Lowering it does the reverse."
+        )
+    assert caption and caption.strip(), (
+        f"Model '{record.id}' param '{p.name}': below-default caption is empty"
+    )

@@ -31,6 +31,7 @@ class ParamSpec:
     unit: str            # empty string if dimensionless
     plain_meaning: str   # one sentence: what this number represents
     up_effect: str       # one sentence: "when you raise it you see …"
+    down_effect: str | None = None  # optional; shown when slider moves below default
 
 
 @dataclass

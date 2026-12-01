@@ -122,9 +122,16 @@ def _make_one_display_callback(app, sid: str, p) -> None:
         if value > _p.default:
             caption = _p.up_effect or ""
         elif value < _p.default:
-            # Invert the up_effect phrasing: replace "increases"/"rises"/"grows"
-            # with "decreases"/"falls"/"shrinks" for a simple down caption.
-            caption = getattr(_p, "down_effect", None) or ""
+            if _p.down_effect:
+                caption = _p.down_effect
+            elif _p.up_effect:
+                caption = (
+                    f"Lowered from the default. "
+                    f"Raising it: {_p.up_effect} "
+                    f"Lowering it does the reverse."
+                )
+            else:
+                caption = ""
         else:
             caption = ""
         return _fmt(value), caption
