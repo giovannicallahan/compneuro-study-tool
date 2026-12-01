@@ -609,3 +609,40 @@ a { color: var(--accent2); }
     #page-content { padding-top: 1rem !important; }
 }
 @media (prefers-reduced-motion: reduce) { .model-row { transition: none; } .model-row:hover { transform: none; } }
+
+/* ── Model page: folded sections and phone layout ─────────────────────── */
+.fold-stack { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.25rem; }
+.fold { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.75rem; padding: 0.85rem 1.1rem; min-height: 52px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: "+"; margin-left: auto; color: var(--accent); font-size: 1.3rem; line-height: 1; }
+.fold[open] > summary::after { content: "\2212"; }
+.fold > summary:hover { background: var(--surface2); }
+.fold-title { font-family: var(--font-head); font-weight: 600; color: var(--text); }
+.fold-hint { font-size: 0.78rem; color: var(--muted); }
+.fold-body { padding: 0.25rem 1.1rem 1.1rem; }
+.fold-body .guide-subhead:first-child { margin-top: 0.25rem; }
+@media (max-width: 767.98px) {
+    /* Chart first, and it stays in view while the sliders are moved */
+    .fig-chart { order: -1; position: sticky; top: 52px; z-index: 5; background: var(--bg); padding-bottom: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+    .fig-chart .dash-graph, .fig-chart .js-plotly-plot { min-height: 0 !important; height: 250px !important; }
+    .fig-chart p { margin-bottom: 0.25rem; font-size: 0.76rem !important; }
+}
+
+/* dcc.Dropdown (3D view picker): match the other fields in both themes */
+.dash-dropdown .Select-control {
+    background-color: var(--surface2) !important; border: 1px solid var(--border) !important;
+    border-radius: var(--r-pill) !important; min-height: 44px; padding-left: 0.5rem; box-shadow: none !important;
+}
+.dash-dropdown .Select-value-label, .dash-dropdown .Select-placeholder, .dash-dropdown .Select-input > input { color: var(--text) !important; }
+.dash-dropdown .Select-value, .dash-dropdown .Select-placeholder { line-height: 42px !important; }
+.dash-dropdown .Select-arrow { border-top-color: var(--muted) !important; }
+.dash-dropdown .is-open .Select-arrow { border-bottom-color: var(--muted) !important; }
+.dash-dropdown .Select-clear { color: var(--muted) !important; }
+.dash-dropdown .Select-menu-outer {
+    background-color: var(--surface2) !important; border: 1px solid var(--border) !important;
+    border-radius: var(--r-sm) !important; margin-top: 4px; overflow: hidden; z-index: 20;
+}
+.dash-dropdown .VirtualizedSelectOption { background-color: var(--surface2) !important; color: var(--text) !important; }
+.dash-dropdown .VirtualizedSelectFocusedOption { background-color: var(--surface) !important; color: var(--accent) !important; }
+.dash-dropdown .is-focused:not(.is-open) > .Select-control { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--glow) !important; }

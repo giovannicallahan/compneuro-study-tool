@@ -96,22 +96,32 @@ def render_model_page(model_id: str) -> html.Div:
         _figure_section(record),
         html.Hr(style={"borderColor": "var(--border)"}),
         *_surface_section(record),
-        *_guide_section(record),
-        _equation_section(record),
-        html.Hr(style={"borderColor": "var(--border)"}),
-        _assumptions_section(record),
-        html.Hr(style={"borderColor": "var(--border)"}),
-        _check_yourself_section(record),
-        html.Hr(style={"borderColor": "var(--border)"}),
-        _go_deeper_section(record),
-        html.Hr(style={"borderColor": "var(--border)"}),
-        _references_section(record),
+        # Everything below is folded: one tap opens a section, so the page stays short.
+        html.Div([
+            *_guide_section(record),
+            _equation_section(record),
+            _assumptions_section(record),
+            _check_yourself_section(record),
+            _go_deeper_section(record),
+            _references_section(record),
+        ], className="fold-stack"),
     ], id=f"model-page-{model_id}", className="model-page")
 
 
 # ---------------------------------------------------------------------------
 # Section builders
 # ---------------------------------------------------------------------------
+
+def _fold(title: str, children, hint: str = "", **kwargs) -> html.Details:
+    """A section that stays closed until its title is tapped."""
+    summary = [html.Span(title, className="fold-title")]
+    if hint:
+        summary.append(html.Span(hint, className="fold-hint"))
+    return html.Details(
+        [html.Summary(summary), html.Div(children, className="fold-body")],
+        className="fold", **kwargs,
+    )
+
 
 def _header(r: ModelRecord) -> html.Div:
     badge_color = _LEVEL_COLORS.get(r.level, "secondary")
@@ -161,7 +171,7 @@ def _guide_section(r: ModelRecord) -> list:
     g = r.guide or {}
     if not g:
         return []
-    blocks = [html.H5("How to use this model", className="section-label mt-0")]
+    blocks = []
     for key, title in (("what_for", "What it is for"),
                        ("read_chart", "How to read the chart")):
         if g.get(key):
@@ -176,8 +186,8 @@ def _guide_section(r: ModelRecord) -> list:
         if g.get(key):
             blocks += [html.H6(title, className="guide-subhead"),
                        html.P(g[key], className="explanation-text")]
-    return [html.Div(blocks, className="mb-3 guide-section"),
-            html.Hr(style={"borderColor": "var(--border)"})]
+    return [_fold("How to use this model", html.Div(blocks, className="guide-section"),
+                  hint="what it is for, things to try, a common mistake")]
 
 
 def _plain_intro(r: ModelRecord) -> html.Div:
@@ -263,7 +273,7 @@ def _figure_section(r: ModelRecord) -> html.Div:
     return html.Div([
         html.H5("Interactive model", className="section-label mt-0"),
         dbc.Row([
-            dbc.Col(controls, md=4),
+            dbc.Col(controls, md=4, className="fig-controls"),
             dbc.Col([
                 dcc.Graph(
                     id=f"model-fig-{r.id}",
@@ -276,7 +286,7 @@ def _figure_section(r: ModelRecord) -> html.Div:
                            "marginTop": "0.3rem"},
                     **{"aria-live": "polite"},
                 ),
-            ], md=8),
+            ], md=8, className="fig-chart"),
         ]),
     ], className="mb-3")
 
@@ -315,15 +325,14 @@ def _equation_section(r: ModelRecord) -> html.Div:
             )
         )
 
-    return html.Div([
-        html.H5("The equation, step by step", className="section-label mt-0"),
+    return _fold("The equation, step by step", [
         html.P(
             "Each card adds one new piece. Step 1 is the simplest version.",
             style={"fontSize": "0.82rem", "color": "var(--muted)",
                    "marginBottom": "0.75rem"},
         ),
         html.Div(steps),
-    ], className="mb-3")
+    ], hint=f"{len(steps)} steps")
 
 
 def _assumptions_section(r: ModelRecord) -> html.Div:
@@ -335,16 +344,16 @@ def _assumptions_section(r: ModelRecord) -> html.Div:
     cols = []
     if assume_items:
         cols.append(dbc.Col([
-            html.H5("Assumptions", className="section-label mt-0"),
+            html.H6("Assumptions", className="guide-subhead mt-0"),
             html.Ul(assume_items, style={"paddingLeft": "1.2rem"}),
         ], md=6))
     if when_not_items:
         cols.append(dbc.Col([
-            html.H5("When not to use it", className="section-label mt-0"),
+            html.H6("When not to use it", className="guide-subhead mt-0"),
             html.Ul(when_not_items, style={"paddingLeft": "1.2rem"}),
         ], md=6))
 
-    return html.Div([dbc.Row(cols)], className="mb-3") if cols else html.Div()
+    return _fold("Assumptions and limits", dbc.Row(cols)) if cols else html.Div()
 
 
 def _check_yourself_section(r: ModelRecord) -> html.Div:
@@ -370,26 +379,19 @@ def _check_yourself_section(r: ModelRecord) -> html.Div:
             ),
         ], className="mb-3"))
 
-    return html.Div([
-        html.H5("Check yourself", className="section-label mt-0"),
-        html.Div(items),
-    ], id=f"model-check-{r.id}", className="mb-3")
+    return _fold("Check yourself", html.Div(items),
+                 hint=f"{len(items)} questions", id=f"model-check-{r.id}")
 
 
 def _go_deeper_section(r: ModelRecord) -> html.Div:
     if not r.expert:
         return html.Div()
 
-    return html.Div([
-        html.H5("Go deeper", className="section-label mt-0"),
-        dbc.Accordion([
-            dbc.AccordionItem(
-                dcc.Markdown(r.expert, mathjax=True, className="explanation-text"),
-                title="Derivation, fitting, variants",
-            ),
-        ], start_collapsed=True,
-           style={"backgroundColor": "var(--surface2)"}),
-    ], id=f"model-deeper-{r.id}", className="mb-3")
+    return _fold(
+        "Go deeper",
+        dcc.Markdown(r.expert, mathjax=True, className="explanation-text"),
+        hint="derivation, fitting, variants", id=f"model-deeper-{r.id}",
+    )
 
 
 def _references_section(r: ModelRecord) -> html.Div:
@@ -408,10 +410,7 @@ def _references_section(r: ModelRecord) -> html.Div:
             html.Span(f". {ref.get('journal', '')}." if ref.get("journal") else ""),
         ], className="ref-entry"))
 
-    return html.Div([
-        html.H5("References", className="section-label mt-0"),
-        html.Div(items),
-    ], className="mb-3")
+    return _fold("References", html.Div(items), hint=str(len(items)))
 
 
 # ---------------------------------------------------------------------------
