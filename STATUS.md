@@ -207,3 +207,41 @@ Next chat, in order (one commit per item, pytest green each time):
    keep nothing that the registry pages already cover.
 After that, later chats: merge `presets.py` into records; in-depth "how to use this model" guide
 section per model; 3D views where a third parameter axis helps; new models in batches of 4.
+
+## Reviewer notes: Codex review (2026-11-30), next task
+
+Fix these, one commit per group, pytest green after each. Check the arithmetic yourself before writing a number.
+
+**Group 1, wrong numbers and statements (cogviz_models.py)**
+1. Prospect Theory quiz (~line 888): values for +/-100 at defaults are 100^0.88 = 57.54 and -2.25 x 57.54 = -129.47 (page says 68.4 and -153.9).
+2. Ebbinghaus quiz (~1518): 3.158^1.25 = 4.21, not 4.26; update the worked answer (about 30.4%).
+3. Prospect Theory captions (~841): raising alpha or beta toward 1 makes that branch MORE linear (less curved); captions say the reverse. Line ~867 overstates what lambda > 1 guarantees.
+4. Exponential discounting (~746): k is the continuous discount rate; the loss per unit delay is 1 - e^(-k), not k.
+5. 2-AFC (~234, quiz ~244): do not say interval bias is impossible; say the formula assumes an unbiased observer.
+6. DDM quiz (~1741): 2Akx is the log-odds of a correct response, not d'.
+
+**Group 2, simulations (existing models)**
+7. UCB1 (modules/reinforcement_learning/simulations.py:199): bonus must be sqrt(2 ln t / N); show the same formula on the page.
+8. LIF (modules/dynamical_systems/simulations.py:120): pA x MOhm is treated as mV (off by 1000). Make units consistent; recalibrate slider and resistance defaults together.
+9. LIF firing-rate equation (existing_models.py ~645): use the reset voltage, return 0 when threshold is unreachable, convert to Hz.
+10. Actor-Critic (existing_models.py ~1221): the simulation has one action, so the "policy improves faster" caption is not shown by anything. Give it a real choice or reword. Line ~1253: O'Doherty et al. 2004 is human fMRI, not lesion evidence.
+
+**Group 3, UX**
+11. Mobile menu (app.py ~145): drawer stays open after tapping a link; close it on navigation.
+12. Slider caption (generic_callbacks.py ~119): compares with the default, so dragging down while above default shows the "raised" caption. Compare with the previous value.
+13. Home page: add a short "start here" path, search, and family/level filters (DIRECTION.md section 2).
+14. Glossary: definitions must work by tap and keyboard and appear where jargon first shows, not only as hover titles on sliders.
+
+**Group 4, from the Antigravity review (same rules)**
+15. Nav gap 576-767 px: sidebar is hidden below 768 px but the top bar and 16 px gutters only apply up to 575 px. Change that media query in assets/style.css to `max-width: 767.98px`.
+16. Sidebar is mounted twice (column and mobile drawer) with the same ids (`theme-toggle`, `sidebar`), and `make_sidebar` hardcodes the switch to off, so light mode resets on navigation. Keep the switch in sync with `theme-store` and give the drawer copy its own ids.
+17. Beginner/Advanced: 32 callbacks share one `model-level-toggle` and the level resets to Beginner on each page. Keep the level in a `dcc.Store` and use one callback.
+18. Gaussian inference (existing_models.py ~803): posterior variance is the inverse of the SUM of the precisions, not a "harmonic mean of precisions".
+19. Kalman steady-state gain (~902): for the random-walk model K = (-Q + sqrt(Q^2 + 4QR)) / (2R) (0.618 at Q=R=1), not sqrt(Q)/(sqrt(Q)+sqrt(R)).
+20. Softmax caption (cogviz_models.py ~533): "same value" and "advantage of 5" are evaluated at b and b+5; evaluate at the stated values or name b.
+21. TD(0) chain value (~986): check the exponent against the simulation and define T. Predictive coding (~1165): the accuracy term is an expectation under Q.
+22. Equation steps: several models (psychometric, weber_fechner, fitts_law, ebbinghaus_savings, ddm_accuracy, rate_network, hodgkin_huxley, wilson_cowan) show the full equation as step 1; the page says step 1 is the simplest. Reorder; define 2-AFC, CS/US, XOR, rheobase in plain words; remove the dead "Particle Filter" link (~1062).
+23. Ebbinghaus chart: use a log time axis (np.geomspace) so the first-hour drop is visible. Do not change parameter names, ranges or defaults.
+24. Light mode contrast: home "Open" buttons and success/warning badges are below 4.5:1; drawer close button is white on white. Use theme variables.
+25. Charts at 375 px: put legends below the plot; add aria-live="polite" to the captions; use dbc.Button(href=...) instead of a button inside a link.
+(Not a bug: returning a bare no_update from a multi-output callback is allowed in Dash.)

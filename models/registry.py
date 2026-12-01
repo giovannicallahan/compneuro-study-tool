@@ -135,4 +135,3 @@ def default_params(record: ModelRecord) -> dict[str, float]:
 
 from models import cogviz_models    # noqa: E402
 from models import existing_models  # noqa: E402
-from models import presets          # noqa: E402  (patches presets + equation step order)

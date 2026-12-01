@@ -228,17 +228,16 @@ register(ModelRecord(
     y_label="Accuracy",
     equation_steps=[
         EquationStep(
-            r"\hat{y} = \mathbf{1}[\mathbf{w}^T \mathbf{x} + b \ge 0]",
-            "Output is 1 if the weighted sum of inputs plus bias is non-negative, else 0.",
+            r'\hat{y} = \mathbf{1}[\mathbf{w}^T \mathbf{x} + b \ge 0]',
+            'Output is 1 if the weighted sum of inputs plus bias is non-negative, else 0.',
         ),
         EquationStep(
-            r"\delta = \alpha (y - \hat{y})",
-            "Error signal δ: difference between true label y and prediction ŷ, scaled by learning rate α.",
+            r'\delta = \alpha (y - \hat{y})',
+            'Error signal δ: difference between true label y and prediction ŷ, scaled by α.',
         ),
         EquationStep(
-            r"\mathbf{w} \leftarrow \mathbf{w} + \delta \mathbf{x}, \quad b \leftarrow b + \delta",
-            "Weights and bias are updated proportionally to the error. "
-            "If correct (δ = 0), no change. If wrong, the boundary moves toward the correct side.",
+            r'\mathbf{w} \leftarrow \mathbf{w} + \delta \mathbf{x},\quad b \leftarrow b + \delta',
+            'Weight update: add δ × input. No change when correct (δ = 0).',
         ),
     ],
     assumptions=[
@@ -272,6 +271,11 @@ register(ModelRecord(
          "title": "Perceptrons: An introduction to computational geometry",
          "journal": "MIT Press", "url": ""},
     ],
+    presets=[
+        {"label": 'Fast learner', "params": {'lr': 0.3, 'n_epochs': 10}},
+        {"label": 'Default', "params": {'lr': 0.1, 'n_epochs': 20}},
+        {"label": 'Slow learner', "params": {'lr': 0.01, 'n_epochs': 50}},
+    ],
     prerequisites=[],
 ))
 
@@ -303,24 +307,24 @@ register(ModelRecord(
     y_label="MSE Loss",
     equation_steps=[
         EquationStep(
-            r"a^{(l)} = f\!\left(W^{(l)} a^{(l-1)} + b^{(l)}\right)",
-            "Forward pass: each layer applies a linear transformation then a non-linearity f (sigmoid here).",
+            r'a^{(l)} = f\!\left(W^{(l)} a^{(l-1)} + b^{(l)}\right)',
+            'Forward pass: each layer applies a linear transformation then a non-linearity f (sigmoid here).',
         ),
         EquationStep(
-            r"\mathcal{L} = \frac{1}{N}\sum_i (y_i - \hat{y}_i)^2",
-            "Mean-squared-error loss over the N training examples.",
+            r'\mathcal{L} = \frac{1}{N}\sum_i (y_i - \hat{y}_i)^2',
+            'Mean-squared-error loss over the N training examples.',
         ),
         EquationStep(
             r"\delta^{(L)} = \frac{\partial \mathcal{L}}{\partial z^{(L)}} = \frac{2}{N}(\hat{y} - y) \cdot f'(z^{(L)})",
-            "Output-layer error signal (delta), combining the loss gradient and the activation derivative.",
+            'Output-layer error signal (delta), combining the loss gradient and the activation derivative.',
         ),
         EquationStep(
             r"\delta^{(l)} = (W^{(l+1)})^T \delta^{(l+1)} \cdot f'(z^{(l)})",
-            "Backpropagation: errors propagate backward through the chain rule.",
+            'Backpropagation: errors propagate backward through the chain rule.',
         ),
         EquationStep(
-            r"W^{(l)} \leftarrow W^{(l)} - \alpha \cdot \delta^{(l)} (a^{(l-1)})^T",
-            "Weight update: subtract the gradient scaled by learning rate α.",
+            r'W^{(l)} \leftarrow W^{(l)} - \alpha \cdot \delta^{(l)} (a^{(l-1)})^T',
+            'Weight update: subtract the gradient scaled by learning rate α.',
         ),
     ],
     assumptions=[
@@ -355,6 +359,11 @@ register(ModelRecord(
         {"authors": "Cybenko, G.", "year": 1989,
          "title": "Approximation by superpositions of a sigmoidal function",
          "journal": "Mathematics of Control, Signals and Systems", "url": ""},
+    ],
+    presets=[
+        {"label": 'Small network (H=2)', "params": {'lr': 0.1, 'n_epochs': 2000, 'hidden': 2}},
+        {"label": 'Default (H=4)', "params": {'lr': 0.1, 'n_epochs': 2000, 'hidden': 4}},
+        {"label": 'Large network (H=16)', "params": {'lr': 0.05, 'n_epochs': 2000, 'hidden': 16}},
     ],
     prerequisites=["perceptron"],
 ))
@@ -392,20 +401,20 @@ register(ModelRecord(
     y_label="Overlap with pattern 0",
     equation_steps=[
         EquationStep(
-            r"W_{ij} = \frac{1}{N} \sum_\mu \xi_i^\mu \xi_j^\mu, \quad W_{ii} = 0",
-            "Hebbian weight matrix: sum of outer products of stored patterns ξ^μ, normalised by N.",
+            r'W_{ij} = \frac{1}{N} \sum_\mu \xi_i^\mu \xi_j^\mu, \quad W_{ii} = 0',
+            'Hebbian weight matrix: sum of outer products of stored patterns ξ^μ, normalised by N.',
         ),
         EquationStep(
-            r"s_i \leftarrow \mathrm{sign}\!\left(\sum_j W_{ij} s_j\right)",
-            "Asynchronous update: each unit takes the sign of its net input.",
+            r's_i \leftarrow \mathrm{sign}\!\left(\sum_j W_{ij} s_j\right)',
+            'Asynchronous update: each unit takes the sign of its net input.',
         ),
         EquationStep(
-            r"E = -\tfrac{1}{2} \mathbf{s}^T W \mathbf{s}",
-            "Lyapunov energy function: each update reduces E, guaranteeing convergence.",
+            r'E = -\tfrac{1}{2} \mathbf{s}^T W \mathbf{s}',
+            'Lyapunov energy function: each update reduces E, guaranteeing convergence.',
         ),
         EquationStep(
-            r"C \approx 0.14 N",
-            "Capacity: the network can store at most ≈0.14N patterns before retrieval fails.",
+            r'C \approx 0.14 N',
+            'Capacity: the network can store at most ≈0.14N patterns before retrieval fails.',
         ),
     ],
     assumptions=[
@@ -440,6 +449,11 @@ register(ModelRecord(
         {"authors": "Ramsauer, H., et al.", "year": 2020,
          "title": "Hopfield networks is all you need",
          "journal": "ICLR 2021", "url": ""},
+    ],
+    presets=[
+        {"label": '1 pattern, low noise', "params": {'n_patterns': 1, 'noise': 0.1, 'n_steps': 20}},
+        {"label": 'Default (3 patterns)', "params": {'n_patterns': 3, 'noise': 0.2, 'n_steps': 20}},
+        {"label": 'Near capacity (5 p.)', "params": {'n_patterns': 5, 'noise': 0.2, 'n_steps': 20}},
     ],
     prerequisites=["perceptron"],
 ))
@@ -480,16 +494,16 @@ register(ModelRecord(
     y_label="Firing rate",
     equation_steps=[
         EquationStep(
-            r"\tau \frac{dr_i}{dt} = -r_i + f\!\left(\sum_j W_{ij} r_j + I_i^{\text{ext}}\right)",
-            "Firing rate r_i evolves toward the sigmoidal function of recurrent input plus external drive.",
+            r'\tau \frac{dr_i}{dt} = -r_i + f\!\left(\sum_j W_{ij} r_j + I_i^{\text{ext}}\right)',
+            'Firing rate r_i evolves toward the sigmoidal function of recurrent input plus external drive.',
         ),
         EquationStep(
-            r"f(x) = \sigma(x) = \frac{1}{1 + e^{-x}}",
-            "Sigmoid gain function: maps total input to firing rate between 0 and 1.",
+            r'f(x) = \sigma(x) = \frac{1}{1 + e^{-x}}',
+            'Sigmoid gain function: maps total input to firing rate between 0 and 1.',
         ),
         EquationStep(
-            r"\tau \dot{\mathbf{r}} = -\mathbf{r} + \sigma(W \mathbf{r} + \mathbf{I})",
-            "Vector form: τ times the derivative equals −r plus the nonlinear recurrent input.",
+            r'\tau \dot{\mathbf{r}} = -\mathbf{r} + \sigma(W \mathbf{r} + \mathbf{I})',
+            'Vector form: τ times the derivative equals −r plus the nonlinear recurrent input.',
         ),
     ],
     assumptions=[
@@ -522,6 +536,11 @@ register(ModelRecord(
         {"authors": "Sompolinsky, H., Crisanti, A., & Sommers, H. J.", "year": 1988,
          "title": "Chaos in random neural networks",
          "journal": "Physical Review Letters", "url": ""},
+    ],
+    presets=[
+        {"label": 'Low E-E', "params": {'w_ee': 0.8, 'w_ii': 0.8, 'tau': 10, 'i_ext': 1}},
+        {"label": 'Default', "params": {'w_ee': 1.5, 'w_ii': 0.8, 'tau': 10, 'i_ext': 1}},
+        {"label": 'Strong E-E', "params": {'w_ee': 2.5, 'w_ii': 0.8, 'tau': 10, 'i_ext': 1}},
     ],
     prerequisites=["perceptron"],
 ))
@@ -556,20 +575,20 @@ register(ModelRecord(
     y_label="Membrane potential V (mV)",
     equation_steps=[
         EquationStep(
-            r"C_m \frac{dV}{dt} = I_{\text{ext}} - I_{\text{Na}} - I_{\text{K}} - I_L",
-            "Capacitance times dV/dt equals total current: external drive minus Na, K, and leak.",
+            r'C_m \frac{dV}{dt} = I_{\text{ext}} - I_{\text{Na}} - I_{\text{K}} - I_L',
+            'Capacitance times dV/dt equals total current: external drive minus Na, K, and leak.',
         ),
         EquationStep(
-            r"I_{\text{Na}} = g_{\text{Na}} m^3 h (V - E_{\text{Na}})",
-            "Na current: conductance g_Na times the opening probability m³h times the driving force.",
+            r'I_{\text{Na}} = g_{\text{Na}} m^3 h (V - E_{\text{Na}})',
+            'Na current: conductance g_Na times the opening probability m³h times the driving force.',
         ),
         EquationStep(
-            r"I_{\text{K}} = g_{\text{K}} n^4 (V - E_{\text{K}})",
-            "K current: conductance g_K times the opening probability n⁴ times the driving force.",
+            r'I_{\text{K}} = g_{\text{K}} n^4 (V - E_{\text{K}})',
+            'K current: conductance g_K times the opening probability n⁴ times the driving force.',
         ),
         EquationStep(
-            r"\frac{dm}{dt} = \alpha_m(V)(1-m) - \beta_m(V)m",
-            "Gating variable m (Na activation) obeys first-order kinetics with voltage-dependent rates α, β.",
+            r'\frac{dm}{dt} = \alpha_m(V)(1-m) - \beta_m(V)m',
+            'Gating variable m (Na activation) obeys first-order kinetics with voltage-dependent rates α, β.',
         ),
     ],
     assumptions=[
@@ -601,6 +620,11 @@ register(ModelRecord(
         {"authors": "Hodgkin, A. L., & Huxley, A. F.", "year": 1952,
          "title": "A quantitative description of membrane current and its application to conduction and excitation in nerve",
          "journal": "Journal of Physiology", "url": ""},
+    ],
+    presets=[
+        {"label": 'Sub-threshold (I=4)', "params": {'I_ext': 4, 'gNa': 120, 'gK': 36}},
+        {"label": 'Default (I=10)', "params": {'I_ext': 10, 'gNa': 120, 'gK': 36}},
+        {"label": 'High frequency (I=18)', "params": {'I_ext': 18, 'gNa': 120, 'gK': 36}},
     ],
     prerequisites=["rate_network"],
 ))
@@ -634,16 +658,16 @@ register(ModelRecord(
     y_label="Membrane potential V (mV)",
     equation_steps=[
         EquationStep(
-            r"\tau_m \frac{dV}{dt} = -(V - V_{\text{rest}}) + R \cdot I_{\text{ext}}",
-            "RC circuit equation: V decays toward rest with time constant τ_m, driven up by current I.",
+            r'\tau_m \frac{dV}{dt} = -(V - V_{\text{rest}}) + R \cdot I_{\text{ext}}',
+            'RC circuit equation: V decays toward rest with time constant τ_m, driven up by current I.',
         ),
         EquationStep(
-            r"V \ge V_\theta \Rightarrow \text{spike, then } V \leftarrow V_{\text{reset}}",
-            "When V crosses threshold V_θ, record a spike and reset to V_reset.",
+            r'V \ge V_\theta \Rightarrow \text{spike, then } V \leftarrow V_{\text{reset}}',
+            'When V crosses threshold V_θ, record a spike and reset to V_reset.',
         ),
         EquationStep(
-            r"f \approx \frac{1}{\tau_m \ln\!\left(\frac{R I_{\text{ext}}}{R I_{\text{ext}} - (V_\theta - V_{\text{rest}})}\right)}",
-            "Approximate steady-state firing rate: derived by integrating dV/dt to threshold.",
+            r'f \approx \frac{1}{\tau_m \ln\!\left(\frac{R I_{\text{ext}}}{R I_{\text{ext}} - (V_\theta - V_{\text{rest}})}\right)}',
+            'Approximate steady-state firing rate: derived by integrating dV/dt to threshold.',
         ),
     ],
     assumptions=[
@@ -678,6 +702,11 @@ register(ModelRecord(
         {"authors": "Burkitt, A. N.", "year": 2006,
          "title": "A review of the integrate-and-fire neuron model",
          "journal": "Biological Cybernetics", "url": ""},
+    ],
+    presets=[
+        {"label": 'Sub-threshold (I=10)', "params": {'I_ext': 10, 'tau_m': 20, 'V_thresh': -55}},
+        {"label": 'Default (I=20)', "params": {'I_ext': 20, 'tau_m': 20, 'V_thresh': -55}},
+        {"label": 'High rate (I=40)', "params": {'I_ext': 40, 'tau_m': 20, 'V_thresh': -55}},
     ],
     prerequisites=[],
 ))
@@ -716,16 +745,16 @@ register(ModelRecord(
     y_label="Population activity",
     equation_steps=[
         EquationStep(
-            r"\tau_E \frac{dE}{dt} = -E + S(c_{EE} E - c_{IE} I + I_E)",
-            "E population: decays and is driven by net recurrent + external input through sigmoid S.",
+            r'\tau_E \frac{dE}{dt} = -E + S(c_{EE} E - c_{IE} I + I_E)',
+            'E population: decays and is driven by net recurrent + external input through sigmoid S.',
         ),
         EquationStep(
-            r"\tau_I \frac{dI}{dt} = -I + S(c_{EI} E - c_{II} I)",
-            "I population: decays and is driven by E excitation minus self-inhibition.",
+            r'\tau_I \frac{dI}{dt} = -I + S(c_{EI} E - c_{II} I)',
+            'I population: decays and is driven by E excitation minus self-inhibition.',
         ),
         EquationStep(
-            r"S(x) = \frac{1}{1 + e^{-x}}",
-            "Sigmoid gain function: maps total input to activity in [0, 1].",
+            r'S(x) = \frac{1}{1 + e^{-x}}',
+            'Sigmoid gain function: maps total input to activity in [0, 1].',
         ),
     ],
     assumptions=[
@@ -757,6 +786,11 @@ register(ModelRecord(
         {"authors": "Wilson, H. R., & Cowan, J. D.", "year": 1972,
          "title": "Excitatory and inhibitory interactions in localized populations of model neurons",
          "journal": "Biophysical Journal", "url": ""},
+    ],
+    presets=[
+        {"label": 'Fixed point', "params": {'c_ee': 8, 'c_ei': 4, 'c_ie': 10, 'c_ii': 8, 'I_e': 1.0}},
+        {"label": 'Default (osc.)', "params": {'c_ee': 12, 'c_ei': 4, 'c_ie': 13, 'c_ii': 11, 'I_e': 1.25}},
+        {"label": 'High drive', "params": {'c_ee': 12, 'c_ei': 4, 'c_ie': 13, 'c_ii': 11, 'I_e': 2.5}},
     ],
     prerequisites=["lif_neuron"],
 ))
@@ -796,16 +830,16 @@ register(ModelRecord(
     y_label="Probability density",
     equation_steps=[
         EquationStep(
-            r"P(s | x) \propto P(x | s) \cdot P(s)",
+            r'P(s | x) \propto P(x | s) \cdot P(s)',
             "Bayes' rule: posterior ∝ likelihood × prior.",
         ),
         EquationStep(
-            r"\sigma^2_{\text{post}} = \frac{1}{1/\sigma^2_0 + 1/\sigma^2_L}",
-            "Posterior variance: the harmonic mean of prior and likelihood precisions. Always narrower than either alone.",
+            r'\sigma^2_{\text{post}} = \frac{1}{1/\sigma^2_0 + 1/\sigma^2_L}',
+            'Posterior variance: the harmonic mean of prior and likelihood precisions. Always narrower than either alone.',
         ),
         EquationStep(
-            r"\mu_{\text{post}} = \sigma^2_{\text{post}} \left(\frac{\mu_0}{\sigma^2_0} + \frac{x}{\sigma^2_L}\right)",
-            "Posterior mean: precision-weighted average of prior mean and observation.",
+            r'\mu_{\text{post}} = \sigma^2_{\text{post}} \left(\frac{\mu_0}{\sigma^2_0} + \frac{x}{\sigma^2_L}\right)',
+            'Posterior mean: precision-weighted average of prior mean and observation.',
         ),
     ],
     assumptions=[
@@ -836,6 +870,11 @@ register(ModelRecord(
         {"authors": "Knill, D. C., & Pouget, A.", "year": 2004,
          "title": "The Bayesian brain: the role of uncertainty in neural coding and computation",
          "journal": "Trends in Neurosciences", "url": ""},
+    ],
+    presets=[
+        {"label": 'Wide prior', "params": {'prior_mean': 0, 'prior_std': 4, 'lik_std': 1, 'obs': 3}},
+        {"label": 'Default', "params": {'prior_mean': 0, 'prior_std': 2, 'lik_std': 1, 'obs': 3}},
+        {"label": 'Noisy sensor', "params": {'prior_mean': 0, 'prior_std': 2, 'lik_std': 4, 'obs': 3}},
     ],
     prerequisites=[],
 ))
@@ -869,21 +908,20 @@ register(ModelRecord(
     y_label="Signal value",
     equation_steps=[
         EquationStep(
-            r"P_{t|t-1} = P_{t-1|t-1} + Q",
-            "Predict step: prior variance grows by process noise Q (we become less certain).",
+            r'P_{t|t-1} = P_{t-1|t-1} + Q',
+            'Predict step: prior variance grows by process noise Q (we become less certain).',
         ),
         EquationStep(
-            r"K_t = \frac{P_{t|t-1}}{P_{t|t-1} + R}",
-            "Kalman gain: fraction of the prediction error assigned to the state update. "
-            "High K = trust the observation; low K = trust the prior.",
+            r'K_t = \frac{P_{t|t-1}}{P_{t|t-1} + R}',
+            'Kalman gain: fraction of the prediction error assigned to the state update. High K = trust the observation; low K = trust the prior.',
         ),
         EquationStep(
-            r"\hat{x}_{t|t} = \hat{x}_{t|t-1} + K_t (y_t - \hat{x}_{t|t-1})",
-            "Update step: shift the estimate toward the observation by K times the innovation.",
+            r'\hat{x}_{t|t} = \hat{x}_{t|t-1} + K_t (y_t - \hat{x}_{t|t-1})',
+            'Update step: shift the estimate toward the observation by K times the innovation.',
         ),
         EquationStep(
-            r"P_{t|t} = (1 - K_t) P_{t|t-1}",
-            "Posterior variance: shrinks after incorporating the observation.",
+            r'P_{t|t} = (1 - K_t) P_{t|t-1}',
+            'Posterior variance: shrinks after incorporating the observation.',
         ),
     ],
     assumptions=[
@@ -919,6 +957,11 @@ register(ModelRecord(
          "title": "Bayesian integration in sensorimotor learning",
          "journal": "Nature", "url": ""},
     ],
+    presets=[
+        {"label": 'Stable signal (Q=0.1)', "params": {'Q': 0.1, 'R': 2}},
+        {"label": 'Default', "params": {'Q': 0.5, 'R': 2}},
+        {"label": 'Very noisy obs.', "params": {'Q': 0.5, 'R': 8}},
+    ],
     prerequisites=["gaussian_inference"],
 ))
 
@@ -952,16 +995,16 @@ register(ModelRecord(
     y_label="Signal value",
     equation_steps=[
         EquationStep(
-            r"e = r - \hat{r}",
-            "Prediction error e: difference between level-1 representation r and level-2 prediction r̂.",
+            r'e = r - \hat{r}',
+            'Prediction error e: difference between level-1 representation r and level-2 prediction r̂.',
         ),
         EquationStep(
-            r"\hat{r} \leftarrow \hat{r} + \alpha_{\text{pred}} \cdot e",
-            "Level 2 updates its prediction to reduce e (gradient descent on prediction error).",
+            r'\hat{r} \leftarrow \hat{r} + \alpha_{\text{pred}} \cdot e',
+            'Level 2 updates its prediction to reduce e (gradient descent on prediction error).',
         ),
         EquationStep(
-            r"r \leftarrow r + \alpha_{\text{err}} \cdot (s - r)",
-            "Level 1 tracks the sensory input s, moving r toward s at rate α_err.",
+            r'r \leftarrow r + \alpha_{\text{err}} \cdot (s - r)',
+            'Level 1 tracks the sensory input s, moving r toward s at rate α_err.',
         ),
     ],
     assumptions=[
@@ -998,6 +1041,11 @@ register(ModelRecord(
          "title": "The free-energy principle: a unified brain theory?",
          "journal": "Nature Reviews Neuroscience", "url": ""},
     ],
+    presets=[
+        {"label": 'Slow updates', "params": {'alpha_pred': 0.02, 'alpha_err': 0.15}},
+        {"label": 'Default', "params": {'alpha_pred': 0.1, 'alpha_err': 0.3}},
+        {"label": 'Fast updates', "params": {'alpha_pred': 0.3, 'alpha_err': 0.7}},
+    ],
     prerequisites=["gaussian_inference"],
 ))
 
@@ -1033,8 +1081,8 @@ register(ModelRecord(
             "Bayes' rule for categorical states: multiply prior belief by likelihood, then normalise.",
         ),
         EquationStep(
-            r"P(\text{reward} | s) = \{0.1, 0.5, 0.9\}",
-            "Likelihood: probability of a reward given each of the three states.",
+            r'P(\text{reward} | s) = \{0.1, 0.5, 0.9\}',
+            'Likelihood: probability of a reward given each of the three states.',
         ),
     ],
     assumptions=[
@@ -1065,6 +1113,11 @@ register(ModelRecord(
         {"authors": "Dayan, P., & Abbott, L. F.", "year": 2001,
          "title": "Theoretical Neuroscience", "journal": "MIT Press", "url": ""},
     ],
+    presets=[
+        {"label": 'Few trials (N=8)', "params": {'n_obs': 8, 'true_state': 2}},
+        {"label": 'Default (N=20)', "params": {'n_obs': 20, 'true_state': 2}},
+        {"label": 'Many trials (N=40)', "params": {'n_obs': 40, 'true_state': 2}},
+    ],
     prerequisites=["gaussian_inference"],
 ))
 
@@ -1094,8 +1147,14 @@ register(ModelRecord(
     x_label="Trial",
     y_label="Associative strength V",
     equation_steps=[
-        EquationStep(r"\delta_t = r_t - V_t", "Prediction error δ: reward minus current expectation."),
-        EquationStep(r"V_{t+1} = V_t + \alpha \delta_t", "Update: add α × prediction error to V."),
+        EquationStep(
+            r'\delta_t = r_t - V_t',
+            'Prediction error δ: reward minus current expectation.',
+        ),
+        EquationStep(
+            r'V_{t+1} = V_t + \alpha \delta_t',
+            'Update: add α × prediction error to V.',
+        ),
     ],
     assumptions=[
         "Single CS; no cue competition.",
@@ -1119,6 +1178,11 @@ register(ModelRecord(
         {"authors": "Rescorla, R. A., & Wagner, A. R.", "year": 1972,
          "title": "A theory of Pavlovian conditioning",
          "journal": "Classical Conditioning II", "url": ""},
+    ],
+    presets=[
+        {"label": 'Low reward prob. (p=0.3)', "params": {'alpha': 0.1, 'n_trials': 80, 'reward_prob': 0.3}},
+        {"label": 'Default (p=0.7)', "params": {'alpha': 0.1, 'n_trials': 80, 'reward_prob': 0.7}},
+        {"label": 'Partial extinction', "params": {'alpha': 0.1, 'n_trials': 80, 'reward_prob': 0.5}},
     ],
     prerequisites=["rescorla_wagner"],
 ))
@@ -1154,16 +1218,16 @@ register(ModelRecord(
     y_label="V(s)",
     equation_steps=[
         EquationStep(
-            r"\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)",
-            "TD error: reward plus discounted next-state value minus current-state value.",
+            r'\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)',
+            'TD error: reward plus discounted next-state value minus current-state value.',
         ),
         EquationStep(
-            r"V(s_t) \leftarrow V(s_t) + \alpha \delta_t",
+            r'V(s_t) \leftarrow V(s_t) + \alpha \delta_t',
             "Update: add α × TD error to the current state's value.",
         ),
         EquationStep(
-            r"V^*(s) = \gamma^{T-s} \quad \text{(analytic for chain)}",
-            "True value for the deterministic chain: γ^(steps to goal). Convergence checks match this.",
+            r'V^*(s) = \gamma^{T-s} \quad \text{(analytic for chain)}',
+            'True value for the deterministic chain: γ^(steps to goal). Convergence checks match this.',
         ),
     ],
     assumptions=[
@@ -1194,6 +1258,11 @@ register(ModelRecord(
         {"authors": "Schultz, W., Dayan, P., & Montague, P. R.", "year": 1997,
          "title": "A neural substrate of prediction and reward",
          "journal": "Science", "url": ""},
+    ],
+    presets=[
+        {"label": 'Low discount (γ=0.6)', "params": {'alpha': 0.1, 'gamma': 0.6, 'n_episodes': 200}},
+        {"label": 'Default (γ=0.9)', "params": {'alpha': 0.1, 'gamma': 0.9, 'n_episodes': 200}},
+        {"label": 'No discount (γ=1.0)', "params": {'alpha': 0.1, 'gamma': 1.0, 'n_episodes': 200}},
     ],
     prerequisites=["rescorla_wagner_sim"],
 ))
@@ -1227,10 +1296,22 @@ register(ModelRecord(
     x_label="Episode",
     y_label="Mean TD error",
     equation_steps=[
-        EquationStep(r"\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)", "TD error (same as TD(0))."),
-        EquationStep(r"V(s_t) \leftarrow V(s_t) + \alpha_V \delta_t", "Critic update."),
-        EquationStep(r"\theta(s_t, a_t) \leftarrow \theta(s_t, a_t) + \alpha_\pi \delta_t", "Actor update: reinforce actions that led to positive TD errors."),
-        EquationStep(r"\pi(a | s) = \text{softmax}(\theta(s, \cdot))", "Policy: softmax over action preferences θ."),
+        EquationStep(
+            r'\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)',
+            'TD error (same as TD(0)).',
+        ),
+        EquationStep(
+            r'V(s_t) \leftarrow V(s_t) + \alpha_V \delta_t',
+            'Critic update.',
+        ),
+        EquationStep(
+            r'\theta(s_t, a_t) \leftarrow \theta(s_t, a_t) + \alpha_\pi \delta_t',
+            'Actor update: reinforce actions that led to positive TD errors.',
+        ),
+        EquationStep(
+            r'\pi(a | s) = \text{softmax}(\theta(s, \cdot))',
+            'Policy: softmax over action preferences θ.',
+        ),
     ],
     assumptions=["Tabular representations.", "Deterministic environment (chain)."],
     when_not_to_use=[
@@ -1259,6 +1340,11 @@ register(ModelRecord(
         {"authors": "O'Doherty, J. P., et al.", "year": 2004,
          "title": "Dissociable roles of ventral and dorsal striatum in instrumental conditioning",
          "journal": "Science", "url": ""},
+    ],
+    presets=[
+        {"label": 'Slow actor', "params": {'alpha_v': 0.1, 'alpha_pi': 0.005, 'gamma': 0.9}},
+        {"label": 'Default', "params": {'alpha_v': 0.1, 'alpha_pi': 0.05, 'gamma': 0.9}},
+        {"label": 'Fast actor', "params": {'alpha_v': 0.1, 'alpha_pi': 0.15, 'gamma': 0.9}},
     ],
     prerequisites=["td_learning"],
 ))
@@ -1292,13 +1378,22 @@ register(ModelRecord(
     x_label="Trial",
     y_label="Cumulative regret",
     equation_steps=[
-        EquationStep(r"a^* = \arg\max_a Q(a)", "Greedy choice: pick the arm with the highest estimated value."),
         EquationStep(
-            r"a_{\text{UCB}} = \arg\max_a \left[ Q(a) + c\sqrt{\frac{\ln t}{N(a)}} \right]",
-            "UCB1: add an exploration bonus that decreases as arm a is sampled more often.",
+            r'a^* = \arg\max_a Q(a)',
+            'Greedy choice: pick the arm with the highest estimated value.',
         ),
-        EquationStep(r"Q(a) \leftarrow Q(a) + \frac{r - Q(a)}{N(a)}", "Incremental mean update: running average of observed rewards."),
-        EquationStep(r"\text{Regret}_t = \sum_{\tau=1}^{t} [\mu^* - \mu_{a_\tau}]", "Cumulative regret: total missed reward compared with always pulling the best arm."),
+        EquationStep(
+            r'a_{\text{UCB}} = \arg\max_a \left[ Q(a) + c\sqrt{\frac{\ln t}{N(a)}} \right]',
+            'UCB1: add an exploration bonus that decreases as arm a is sampled more often.',
+        ),
+        EquationStep(
+            r'Q(a) \leftarrow Q(a) + \frac{r - Q(a)}{N(a)}',
+            'Incremental mean update: running average of observed rewards.',
+        ),
+        EquationStep(
+            r'\text{Regret}_t = \sum_{\tau=1}^{t} [\mu^* - \mu_{a_\tau}]',
+            'Cumulative regret: total missed reward compared with always pulling the best arm.',
+        ),
     ],
     assumptions=[
         "Stationary arm reward probabilities.",
@@ -1330,6 +1425,11 @@ register(ModelRecord(
         {"authors": "Daw, N. D., O'Doherty, J. P., et al.", "year": 2006,
          "title": "Cortical substrates for exploratory decisions in humans",
          "journal": "Nature", "url": ""},
+    ],
+    presets=[
+        {"label": 'Low ε (exploit)', "params": {'epsilon': 0.01, 'n_arms': 5, 'n_trials': 500}},
+        {"label": 'Default (ε=0.1)', "params": {'epsilon': 0.1, 'n_arms': 5, 'n_trials': 500}},
+        {"label": 'High ε (explore)', "params": {'epsilon': 0.4, 'n_arms': 5, 'n_trials': 500}},
     ],
     prerequisites=["td_learning"],
 ))

@@ -101,22 +101,16 @@ register(ModelRecord(
     y_label="P(correct)",
     equation_steps=[
         EquationStep(
-            r"P(x) = \gamma + (1 - \gamma - \lambda) \cdot \Phi\!\left(\frac{x - \alpha}{\beta}\right)",
-            "The full psychometric function. P(x) is the probability of a correct response "
-            "at stimulus intensity x.",
+            r'\Phi(z) = \frac{1}{2}\!\left[1 + \text{erf}\!\left(\frac{z}{\sqrt{2}}\right)\right]',
+            'Φ is the cumulative normal: maps any number z to a probability between 0 and 1.',
         ),
         EquationStep(
-            r"\Phi(z) = \frac{1}{2}\left[1 + \text{erf}\!\left(\frac{z}{\sqrt{2}}\right)\right]",
-            "Φ is the cumulative normal distribution — it converts a z-score into a probability "
-            "between 0 and 1.",
+            r'z = \frac{x - \alpha}{\beta}',
+            'z-score: how many spread-widths (β) the stimulus x is above threshold α. At x = α, z = 0 and Φ = 0.5.',
         ),
         EquationStep(
-            r"z = \frac{x - \alpha}{\beta}",
-            "The z-score: how many spread-widths (β) away from threshold (α) the stimulus is.",
-        ),
-        EquationStep(
-            r"\text{Range: } [\gamma,\ 1 - \lambda]",
-            "The function never reaches 0 (because of the guess rate γ) or 1 (because of lapse rate λ).",
+            r'P(x) = \gamma + (1 - \gamma - \lambda) \cdot \Phi\!\left(\frac{x - \alpha}{\beta}\right)',
+            'Full function: add the guess-rate floor γ and subtract the lapse-rate ceiling λ. P ranges from γ to 1 − λ.',
         ),
     ],
     assumptions=[
@@ -173,6 +167,11 @@ register(ModelRecord(
             "url": "",
         },
     ],
+    presets=[
+        {"label": '2-AFC default', "params": {'alpha': 5, 'beta': 1.5, 'gamma': 0.5, 'lapse': 0.02}},
+        {"label": 'Yes/No task', "params": {'alpha': 5, 'beta': 1.5, 'gamma': 0.0, 'lapse': 0.02}},
+        {"label": 'Broad spread', "params": {'alpha': 5, 'beta': 6.0, 'gamma': 0.5, 'lapse': 0.05}},
+    ],
     prerequisites=[],
 ))
 
@@ -219,13 +218,11 @@ register(ModelRecord(
     equation_steps=[
         EquationStep(
             r"d' = s \cdot x",
-            "d' is sensitivity — the signal-to-noise ratio at signal strength x, "
-            "scaled by the sensitivity parameter s.",
+            "d' (d-prime) measures sensitivity. It is the signal-to-noise ratio at signal strength x, scaled by sensitivity s.",
         ),
         EquationStep(
             r"P(\text{correct}) = \Phi\!\left(\frac{d'}{\sqrt{2}}\right)",
-            "In a 2-AFC task, accuracy depends only on d' and the standard normal CDF Φ. "
-            "Bias cancels out.",
+            "In a two-alternative forced-choice task, accuracy depends only on d'. The √2 comes from comparing two independent Gaussian samples.",
         ),
     ],
     assumptions=[
@@ -276,6 +273,11 @@ register(ModelRecord(
             "url": "",
         },
     ],
+    presets=[
+        {"label": 'Low sensitivity', "params": {'s': 0.2}},
+        {"label": 'Default', "params": {'s': 0.5}},
+        {"label": 'High sensitivity', "params": {'s': 2.0}},
+    ],
     prerequisites=["psychometric"],
 ))
 
@@ -323,18 +325,16 @@ register(ModelRecord(
     y_label="Perceived magnitude",
     equation_steps=[
         EquationStep(
-            r"S = k \cdot \ln\!\left(\frac{x}{x_0}\right) \quad \text{for } x \ge x_0",
-            "Sensation S grows as the natural log of intensity x divided by the absolute threshold x₀.",
+            r"\Delta I / I = \text{const}  \quad \text{(Weber's law)}",
+            "Weber's observation: the smallest detectable change ΔI is a constant fraction of I. This is the foundation for the logarithmic law.",
         ),
         EquationStep(
-            r"\frac{x}{x_0}",
-            "The ratio x/x₀ measures how many times above threshold the stimulus is. "
-            "Weber's law says the just-noticeable difference Δx is a constant fraction of x, "
-            "which leads directly to this logarithmic formula.",
+            r'dS = C \cdot \frac{dI}{I}',
+            "Fechner's step: each equal ratio increase in intensity adds the same increment to sensation. Integrating this gives a logarithm.",
         ),
         EquationStep(
-            r"S = 0 \quad \text{for } x < x_0",
-            "Below the absolute threshold, no sensation is produced at all.",
+            r'S = k \cdot \ln\!\left(\frac{x}{x_0}\right) \quad (x \ge x_0)',
+            'Final form: sensation S is k times the natural log of intensity over threshold. Below threshold (x < x₀), S = 0.',
         ),
     ],
     assumptions=[
@@ -386,6 +386,11 @@ register(ModelRecord(
             "url": "",
         },
     ],
+    presets=[
+        {"label": 'Bright light', "params": {'k': 10, 'x0': 1}},
+        {"label": 'Quiet room', "params": {'k': 5, 'x0': 5}},
+        {"label": 'Tactile (high)', "params": {'k': 20, 'x0': 2}},
+    ],
     prerequisites=[],
 ))
 
@@ -435,18 +440,16 @@ register(ModelRecord(
     y_label="Perceived magnitude",
     equation_steps=[
         EquationStep(
-            r"\psi = k \cdot x^n",
-            "Perceived magnitude ψ is the physical intensity x raised to the power n, then scaled by k.",
+            r'\psi = k \cdot x^n',
+            'Perceived magnitude ψ is intensity x raised to the power n, then scaled by k.',
         ),
         EquationStep(
-            r"n < 1 \Rightarrow \text{compressive},\quad n = 1 \Rightarrow \text{linear},\quad n > 1 \Rightarrow \text{expansive}",
-            "The exponent determines the shape: brightness ≈ 0.33, loudness ≈ 0.67, "
-            "pain (electric shock) ≈ 3.5.",
+            r'\log \psi = \log k + n \cdot \log x',
+            'In log-log coordinates this is a straight line with slope n — the empirical test for the power law.',
         ),
         EquationStep(
-            r"\log \psi = \log k + n \cdot \log x",
-            "In log-log coordinates the relationship is a straight line with slope n — "
-            "that is how Stevens measured the exponent.",
+            r'n < 1 \Rightarrow \text{compressive},\quad n > 1 \Rightarrow \text{expansive}',
+            'The exponent determines the curvature: compressive for most senses (brightness, loudness), expansive for pain (electric shock ≈ 3.5).',
         ),
     ],
     assumptions=[
@@ -490,6 +493,11 @@ register(ModelRecord(
             "journal": "Psychological Review",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Loudness (n=0.67)', "params": {'k': 1, 'n': 0.67}},
+        {"label": 'Brightness (n=0.33)', "params": {'k': 1, 'n': 0.33}},
+        {"label": 'Electric shock (n=3.5)', "params": {'k': 0.1, 'n': 3.5}},
     ],
     prerequisites=["weber_fechner"],
 ))
@@ -539,14 +547,16 @@ register(ModelRecord(
     y_label="P(choose A)",
     equation_steps=[
         EquationStep(
-            r"P(\text{choose A}) = \frac{1}{1 + \exp\!\left(-\dfrac{x - b}{\tau}\right)}",
-            "The logistic function: x = V_A − V_B is the value advantage of A over B; "
-            "b is the indifference point; τ is the temperature.",
+            r'x = V_A - V_B',
+            'x is the value advantage of option A over B — the input to the choice function.',
         ),
         EquationStep(
-            r"\tau \to 0: \text{ deterministic},\quad \tau \to \infty: \text{ random}",
-            "As temperature approaches zero, the curve becomes a step function (always pick the better). "
-            "As it grows, the curve flattens toward P = 0.5 everywhere.",
+            r'P(\text{choose A}) = \sigma\!\left(\frac{x - b}{\tau}\right)',
+            'σ is the logistic (sigmoid) function. τ controls how deterministic the choice is; b is the indifference point.',
+        ),
+        EquationStep(
+            r'\sigma(z) = \frac{1}{1 + e^{-z}}',
+            'The logistic function: maps any real number to (0, 1). At z = 0, P = 0.5 (indifference). At large positive z, P → 1.',
         ),
     ],
     assumptions=[
@@ -598,6 +608,11 @@ register(ModelRecord(
             "url": "http://incompleteideas.net/book/the-book-2nd.html",
         },
     ],
+    presets=[
+        {"label": 'Near-deterministic', "params": {'tau': 0.2, 'b': 0}},
+        {"label": 'Default', "params": {'tau': 1.0, 'b': 0}},
+        {"label": 'Near-random', "params": {'tau': 8.0, 'b': 0}},
+    ],
     prerequisites=[],
 ))
 
@@ -646,17 +661,12 @@ register(ModelRecord(
     y_label="Subjective value",
     equation_steps=[
         EquationStep(
-            r"V(D) = \frac{A}{1 + k \cdot D}",
-            "V(D) is the subjective value of reward A after delay D. "
-            "k is the discount rate — higher k = steeper fall.",
+            r'V(D) = \frac{A}{1 + k \cdot D}',
+            'Subjective value V(D): reward A divided by (1 + k×D). At D = 0, V = A. As D grows, V falls steeply then slowly.',
         ),
         EquationStep(
-            r"V(0) = A,\quad V(D) \to 0 \text{ as } D \to \infty",
-            "At zero delay the full reward is obtained. At very long delays it becomes worthless.",
-        ),
-        EquationStep(
-            r"D_{1/2} = \frac{1}{k}",
-            "The 'half-life' delay at which V = A/2 is 1/k. High k = short half-life = impulsive.",
+            r'D_{1/2} = \frac{1}{k}',
+            'Half-life: the delay at which V = A/2. High k → short half-life → steep discounting.',
         ),
     ],
     assumptions=[
@@ -709,6 +719,11 @@ register(ModelRecord(
             "url": "",
         },
     ],
+    presets=[
+        {"label": 'Patient (k=0.01)', "params": {'A': 100, 'k': 0.01}},
+        {"label": 'Default (k=0.05)', "params": {'A': 100, 'k': 0.05}},
+        {"label": 'Impulsive (k=0.5)', "params": {'A': 100, 'k': 0.5}},
+    ],
     prerequisites=[],
 ))
 
@@ -757,12 +772,12 @@ register(ModelRecord(
     y_label="Subjective value",
     equation_steps=[
         EquationStep(
-            r"V(D) = A \cdot e^{-k \cdot D}",
-            "Value V falls exponentially with delay D. Each unit of delay multiplies value by e^{−k}.",
+            r'V(D) = A \cdot e^{-k D}',
+            'Value V(D) falls by a constant proportion per unit of delay. Each added unit multiplies V by e^{-k}.',
         ),
         EquationStep(
-            r"V(D+1) = e^{-k} \cdot V(D)",
-            "Constant proportional discounting: each added unit of delay reduces value by the same fraction.",
+            r'\ln V = \ln A - k D',
+            'In semi-log coordinates (ln V vs D) this is a straight line with slope −k. If data are linear here, discounting is exponential.',
         ),
     ],
     assumptions=[
@@ -803,6 +818,11 @@ register(ModelRecord(
             "journal": "Review of Economic Studies",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Patient (k=0.01)', "params": {'A': 100, 'k': 0.01}},
+        {"label": 'Default (k=0.05)', "params": {'A': 100, 'k': 0.05}},
+        {"label": 'Impulsive (k=0.5)', "params": {'A': 100, 'k': 0.5}},
     ],
     prerequisites=["hyperbolic_discount"],
 ))
@@ -858,18 +878,16 @@ register(ModelRecord(
     y_label="Subjective value",
     equation_steps=[
         EquationStep(
-            r"v(x) = x^\alpha \quad \text{for } x \ge 0",
-            "Gains: a power function with curvature α < 1 gives diminishing sensitivity to larger gains.",
+            r'v(x) = x^\alpha \quad (x \ge 0)',
+            'For gains: a power function with α < 1 produces diminishing sensitivity — each extra pound feels less valuable.',
         ),
         EquationStep(
-            r"v(x) = -\lambda \cdot (-x)^\beta \quad \text{for } x < 0",
-            "Losses: mirrored power function scaled by loss aversion λ. "
-            "λ > 1 means losses feel larger than equal gains.",
+            r'v(x) = -\lambda \cdot (-x)^\beta \quad (x < 0)',
+            'For losses: mirror power function scaled by λ. λ > 1 means losses loom larger than equal gains.',
         ),
         EquationStep(
-            r"\lambda \approx 2.25,\; \alpha \approx \beta \approx 0.88 \text{ (Tversky \& Kahneman, 1992)}",
-            "These are the median estimates across many studies. "
-            "Individual differences are large.",
+            r'\lambda \approx 2.25,\; \alpha \approx \beta \approx 0.88',
+            'Empirical estimates from Tversky & Kahneman (1992). Individual differences are large.',
         ),
     ],
     assumptions=[
@@ -920,6 +938,11 @@ register(ModelRecord(
             "url": "",
         },
     ],
+    presets=[
+        {"label": 'Tversky & Kahneman 1992', "params": {'alpha': 0.88, 'beta': 0.88, 'lam': 2.25}},
+        {"label": 'No loss aversion', "params": {'alpha': 0.88, 'beta': 0.88, 'lam': 1.0}},
+        {"label": 'Linear (expected value)', "params": {'alpha': 1.0, 'beta': 1.0, 'lam': 1.0}},
+    ],
     prerequisites=["softmax_choice"],
 ))
 
@@ -967,14 +990,12 @@ register(ModelRecord(
     y_label="Reaction time (ms)",
     equation_steps=[
         EquationStep(
-            r"\mathrm{RT} = a + b \cdot \log_2(n + 1)",
-            "Reaction time is base time a plus b milliseconds per bit of information. "
-            "log₂(n+1) is the information in bits needed to identify one of n equally likely alternatives.",
+            r'H = \log_2(n)',
+            'Information H in bits needed to identify one of n equally likely alternatives. Each doubling of n adds 1 bit.',
         ),
         EquationStep(
-            r"\log_2(n+1) \approx \log_2(n) \text{ for large } n",
-            "For large n, the +1 matters less. The key insight: each doubling of alternatives "
-            "adds exactly b milliseconds.",
+            r'\mathrm{RT} = a + b \cdot \log_2(n + 1)',
+            'Reaction time is base time a plus b milliseconds per bit of stimulus information. The +1 handles n = 1 (simple reaction time, 0 bits).',
         ),
     ],
     assumptions=[
@@ -1026,6 +1047,11 @@ register(ModelRecord(
             "url": "",
         },
     ],
+    presets=[
+        {"label": 'Fast processor', "params": {'a': 100, 'b': 100}},
+        {"label": 'Default', "params": {'a': 200, 'b': 150}},
+        {"label": 'High uncertainty', "params": {'a': 200, 'b': 300}},
+    ],
     prerequisites=[],
 ))
 
@@ -1076,13 +1102,12 @@ register(ModelRecord(
     y_label="Movement time (ms)",
     equation_steps=[
         EquationStep(
-            r"\mathrm{MT} = a + b \cdot \log_2\!\left(\frac{D}{W} + 1\right)",
-            "MT is movement time; D is distance; W is target width. "
-            "log₂(D/W+1) is the index of difficulty in bits (MacKenzie, 1992 formulation).",
+            r'\mathrm{ID} = \log_2\!\left(\frac{D}{W} + 1\right)',
+            'Index of difficulty in bits: grows with distance D and shrinks with target width W.',
         ),
         EquationStep(
-            r"\mathrm{ID} = \log_2\!\left(\frac{D}{W} + 1\right)",
-            "Index of difficulty: larger D or smaller W → higher ID → longer movement time.",
+            r'\mathrm{MT} = a + b \cdot \mathrm{ID}',
+            'Movement time is base time a plus b milliseconds per bit of difficulty.',
         ),
     ],
     assumptions=[
@@ -1131,6 +1156,11 @@ register(ModelRecord(
             "journal": "Human-Computer Interaction",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Small target (W=1)', "params": {'a': 100, 'b': 150, 'W': 1}},
+        {"label": 'Default (W=2)', "params": {'a': 100, 'b': 150, 'W': 2}},
+        {"label": 'Large target (W=10)', "params": {'a': 100, 'b': 150, 'W': 10}},
     ],
     prerequisites=[],
 ))
@@ -1186,13 +1216,12 @@ register(ModelRecord(
     y_label="Accuracy (d')",
     equation_steps=[
         EquationStep(
-            r"d'(t) = \lambda \left(1 - e^{-\beta(t - \delta)}\right) \quad \text{for } t > \delta",
-            "Accuracy d'(t) rises exponentially from zero toward the asymptote λ, "
-            "starting at time δ when information first becomes available.",
+            r"d'(t) = 0 \quad (t \le \delta)",
+            'Before information onset δ, accuracy is at chance.',
         ),
         EquationStep(
-            r"d'(t) = 0 \quad \text{for } t \le \delta",
-            "Before the information onset δ, responding is at chance (d' = 0).",
+            r"d'(t) = \lambda \left(1 - e^{-\beta(t - \delta)}\right) \quad (t > \delta)",
+            'After δ, accuracy rises exponentially toward asymptote λ at rate β.',
         ),
     ],
     assumptions=[
@@ -1240,6 +1269,11 @@ register(ModelRecord(
             "journal": "Cognitive Psychology",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Fast processor', "params": {'lam': 3, 'beta': 8, 'delta': 0.15}},
+        {"label": 'Default', "params": {'lam': 3, 'beta': 3, 'delta': 0.3}},
+        {"label": 'Slow processor', "params": {'lam': 3, 'beta': 1, 'delta': 0.5}},
     ],
     prerequisites=["sdt_2afc"],
 ))
@@ -1290,14 +1324,12 @@ register(ModelRecord(
     y_label="Subjective value",
     equation_steps=[
         EquationStep(
-            r"\mathrm{SV} = R - k \cdot E^2",
-            "Subjective value SV is reward R minus the quadratic cost k·E². "
-            "Negative values mean the task is not worth doing.",
+            r'\mathrm{SV} = R - k \cdot E^2',
+            'Subjective value SV is reward R minus the quadratic effort cost k·E². Negative means the effort exceeds the reward.',
         ),
         EquationStep(
-            r"E_{\max} = \sqrt{R / k}",
-            "The maximum effort a rational agent will expend: "
-            "where SV = 0, i.e., the whole reward just compensates the cost.",
+            r'E_{\max} = \sqrt{R / k}',
+            'Maximum effort: set SV = 0 and solve for E. Above this, the task is not worth doing.',
         ),
     ],
     assumptions=[
@@ -1340,6 +1372,11 @@ register(ModelRecord(
             "journal": "PLOS ONE",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Low sensitivity (k=0.1)', "params": {'R': 100, 'k': 0.1}},
+        {"label": 'Default (k=1)', "params": {'R': 100, 'k': 1.0}},
+        {"label": 'High sensitivity (k=5)', "params": {'R': 100, 'k': 5.0}},
     ],
     prerequisites=[],
 ))
@@ -1388,18 +1425,16 @@ register(ModelRecord(
     y_label="Associative strength",
     equation_steps=[
         EquationStep(
-            r"\Delta V = \alpha\beta(\lambda - V)",
-            "The change in associative strength V on each trial is proportional to the prediction error "
-            "(λ − V). α is the CS salience; β is the US salience; together they form one learning rate.",
+            r'\Delta V = \alpha\beta(\lambda - V)',
+            'Change in V: proportional to the prediction error (λ − V). αβ is the learning rate; λ is the maximum associative strength.',
         ),
         EquationStep(
-            r"V_n = \lambda\left(1 - (1 - \alpha\beta)^n\right)",
-            "Closed form after n reinforced trials starting from V₀ = 0.",
+            r'V_n = \lambda\left(1 - (1 - \alpha\beta)^n\right)',
+            'Closed form after n reinforced trials starting from V₀ = 0.',
         ),
         EquationStep(
-            r"V_n \to \lambda \text{ as } n \to \infty",
-            "Learning converges to the asymptote set by the outcome (λ). "
-            "Once V = λ, there is no prediction error and no more learning.",
+            r'V_n \xrightarrow{n \to \infty} \lambda',
+            'V asymptotes toward λ as n grows — prediction error shrinks to zero.',
         ),
     ],
     assumptions=[
@@ -1441,6 +1476,11 @@ register(ModelRecord(
             "journal": "Classical Conditioning II (Prokasy, ed.)",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Slow learner (αβ=0.05)', "params": {'lam': 100, 'ab': 0.05}},
+        {"label": 'Default (αβ=0.2)', "params": {'lam': 100, 'ab': 0.2}},
+        {"label": 'Fast learner (αβ=0.6)', "params": {'lam': 100, 'ab': 0.6}},
     ],
     prerequisites=[],
 ))
@@ -1489,14 +1529,12 @@ register(ModelRecord(
     y_label="Savings (%)",
     equation_steps=[
         EquationStep(
-            r"b = \frac{100 \cdot k}{(\log_{10} t)^c + k},\quad t \ge 1 \text{ min}",
-            "b is percentage savings. t is time since learning in minutes. "
-            "k and c are fitted parameters (Ebbinghaus: k = 1.84, c = 1.25).",
+            r'(\log_{10} t)^c',
+            'Take the base-10 log of time t (in minutes) and raise it to the power c. This produces the rapid initial drop followed by slow long-term forgetting.',
         ),
         EquationStep(
-            r"(\log_{10} t)^c",
-            "Taking the log₁₀ of time and raising it to the power c gives the denominator term. "
-            "This produces the rapid initial drop followed by slow long-term forgetting.",
+            r'b = \frac{100 \cdot k}{(\log_{10} t)^c + k}',
+            'Savings b (%): divide 100k by the denominator term plus k. At t = 1 min, log₁₀(1) = 0 so b = 100% (perfect retention immediately).',
         ),
     ],
     assumptions=[
@@ -1544,6 +1582,11 @@ register(ModelRecord(
             "journal": "PLOS ONE",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Ebbinghaus original', "params": {'k': 1.84, 'c': 1.25}},
+        {"label": 'Slower decay', "params": {'k': 3.0, 'c': 0.8}},
+        {"label": 'Faster decay', "params": {'k': 1.0, 'c': 2.0}},
     ],
     prerequisites=[],
 ))
@@ -1596,16 +1639,16 @@ register(ModelRecord(
     y_label="Response time (ms)",
     equation_steps=[
         EquationStep(
-            r"\mathrm{RT}(N) = a + b \cdot N^{-c}",
-            "RT at trial N is asymptote a plus b×N^{−c}. As N grows, N^{−c} shrinks toward zero.",
+            r'b \cdot N^{-c}',
+            'Improvement component: starts at b (N=1) and falls as N grows. c controls how fast it falls.',
         ),
         EquationStep(
-            r"\mathrm{RT}(1) = a + b",
-            "On the first trial, N = 1 so RT = a + b (the starting performance).",
+            r'\mathrm{RT}(N) = a + b \cdot N^{-c}',
+            'Response time: asymptote a plus the improvement component. As N → ∞, RT → a.',
         ),
         EquationStep(
-            r"\mathrm{RT}(N) \to a \text{ as } N \to \infty",
-            "With unlimited practice, RT asymptotes to a.",
+            r'\log(\mathrm{RT} - a) = \log b - c \cdot \log N',
+            'In log-log coordinates (after subtracting the asymptote) this is a straight line. Slope = −c; intercept = log b.',
         ),
     ],
     assumptions=[
@@ -1655,6 +1698,11 @@ register(ModelRecord(
             "url": "",
         },
     ],
+    presets=[
+        {"label": 'Novice', "params": {'a': 300, 'b': 1500, 'c': 0.3}},
+        {"label": 'Default', "params": {'a': 300, 'b': 1000, 'c': 0.5}},
+        {"label": 'Expert', "params": {'a': 200, 'b': 500, 'c': 0.8}},
+    ],
     prerequisites=[],
 ))
 
@@ -1702,18 +1750,12 @@ register(ModelRecord(
     y_label="P(correct)",
     equation_steps=[
         EquationStep(
-            r"P(\text{correct}) = \frac{1}{1 + e^{-2Akx}}",
-            "For the symmetric diffusion model with drift rate v = k·x and bound A, "
-            "accuracy is a logistic function of v·A.",
+            r'v = k \cdot x',
+            'Drift rate v: proportional to signal strength x, scaled by sensitivity k.',
         ),
         EquationStep(
-            r"v = k \cdot x",
-            "Drift rate v is proportional to signal strength x, scaled by sensitivity k.",
-        ),
-        EquationStep(
-            r"P(\text{correct}) = \frac{1}{1 + e^{-2vA}}",
-            "The probability of hitting the correct boundary first depends on 2vA — "
-            "the product of drift rate and bound.",
+            r'P(\text{correct}) = \frac{1}{1 + e^{-2vA}}',
+            'Accuracy: logistic function of the product v×A. At v = 0 (no signal), P = 0.5. As v×A grows, P → 1.',
         ),
     ],
     assumptions=[
@@ -1765,6 +1807,11 @@ register(ModelRecord(
             "journal": "Journal of Vision",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Cautious (A=1.5)', "params": {'A': 1.5, 'k': 10}},
+        {"label": 'Default', "params": {'A': 0.8, 'k': 10}},
+        {"label": 'High sensitivity', "params": {'A': 0.8, 'k': 25}},
     ],
     prerequisites=["sdt_2afc"],
 ))
@@ -1822,18 +1869,16 @@ register(ModelRecord(
     y_label="Mean RT (s)",
     equation_steps=[
         EquationStep(
-            r"\text{RT} = \frac{A}{kx} \tanh(Akx) + T_R",
-            "Mean RT for the unbiased DDM. The first term is the mean decision time; "
-            "T_R is non-decision time.",
+            r'T_R',
+            'Non-decision time T_R: encoding + motor execution. This is the floor RT cannot go below, regardless of signal strength.',
         ),
         EquationStep(
-            r"\tanh(y) \approx 1 \text{ for large } y",
-            "At high signal strength (large Akx), tanh ≈ 1, so decision time ≈ A/(kx): "
-            "it falls as 1/signal-strength.",
+            r'\frac{A}{kx} \tanh(Akx)',
+            'Decision time: falls with signal strength (kx). At zero signal, it equals A² (random walk to either boundary).',
         ),
         EquationStep(
-            r"\text{RT} \to A^2 + T_R \text{ as } x \to 0",
-            "At zero signal strength, mean decision time is A² (a random walk to either boundary).",
+            r'\mathrm{RT} = \frac{A}{kx} \tanh(Akx) + T_R',
+            'Full mean RT: decision time plus non-decision time.',
         ),
     ],
     assumptions=[
@@ -1882,6 +1927,11 @@ register(ModelRecord(
             "journal": "Psychonomic Bulletin & Review",
             "url": "",
         },
+    ],
+    presets=[
+        {"label": 'Cautious (A=1.5)', "params": {'A': 1.5, 'k': 10, 'TR': 0.35}},
+        {"label": 'Default', "params": {'A': 0.8, 'k': 10, 'TR': 0.35}},
+        {"label": 'Long non-decision', "params": {'A': 0.8, 'k': 10, 'TR': 0.6}},
     ],
     prerequisites=["ddm_accuracy"],
 ))
