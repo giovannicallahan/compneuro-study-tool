@@ -142,6 +142,7 @@ from models import cogviz_models    # noqa: E402
 from models import existing_models  # noqa: E402
 from models import batch1_models    # noqa: E402
 from models import batch2_models    # noqa: E402
+from models import batch3_models    # noqa: E402
 
 # Attach the how-to guides (plain data keyed by model id).
 from models.guides_cogviz import GUIDES as _GUIDES_COGVIZ      # noqa: E402
