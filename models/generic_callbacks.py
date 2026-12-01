@@ -6,10 +6,9 @@ Registered once at startup for every model in the registry.
 Handles:
 - Figure update when any slider changes
 - Per-slider value display (shows current value next to label)
-- Per-slider caption (shows up_effect sentence when value changes)
+- Per-slider caption (shows up_effect / down_effect sentence when value changes)
 - Figure caption (shows simulate()'s caption key)
-- Reset to defaults
-- Preset buttons (each resets sliders to named param set)
+- Reset + Preset buttons (ONE callback per model using ctx.triggered_id)
 - Check-yourself Q&A visibility
 - Go-deeper visibility based on Beginner/Advanced toggle
 """
@@ -18,7 +17,7 @@ from __future__ import annotations
 
 import numpy as np
 import plotly.graph_objects as go
-from dash import Input, Output, State, callback_context, no_update
+from dash import Input, Output, State, ctx, no_update
 
 from components.dark_theme import apply_dark
 from models.generic_layout import _fmt
@@ -31,8 +30,7 @@ def register(app) -> None:
     for record in all_records():
         _make_figure_callback(app, record)
         _make_display_callbacks(app, record)
-        _make_reset_callback(app, record)
-        _make_preset_callbacks(app, record)
+        _make_controls_callback(app, record)   # Reset + all presets in ONE callback
         for i in range(len(record.check_yourself)):
             _make_qa_callback(app, record.id, i)
         if record.expert:
@@ -94,7 +92,7 @@ def _make_figure_callback(app, record) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Per-slider value display + caption (shows up_effect on change)
+# Per-slider value display + caption
 # ---------------------------------------------------------------------------
 
 def _make_display_callbacks(app, record) -> None:
@@ -117,53 +115,58 @@ def _make_one_display_callback(app, sid: str, p) -> None:
     def _update_display(value, _p=p):
         if value is None:
             return _fmt(_p.default), ""
-        caption = _p.up_effect if value > _p.default else ""
-        # Show up_effect only when slider moved above default; otherwise blank
+        if value > _p.default:
+            caption = _p.up_effect or ""
+        elif value < _p.default:
+            # Invert the up_effect phrasing: replace "increases"/"rises"/"grows"
+            # with "decreases"/"falls"/"shrinks" for a simple down caption.
+            caption = getattr(_p, "down_effect", None) or ""
+        else:
+            caption = ""
         return _fmt(value), caption
 
 
 # ---------------------------------------------------------------------------
-# Reset
+# Controls: Reset + Preset buttons — ONE callback per model
 # ---------------------------------------------------------------------------
 
-def _make_reset_callback(app, record) -> None:
+def _make_controls_callback(app, record) -> None:
+    """Single callback that handles Reset and all Preset buttons for one model.
+
+    Using one callback avoids duplicate Output registrations (Dash raises
+    'Duplicate callback outputs' if multiple callbacks write the same outputs).
+    ctx.triggered_id identifies which button was pressed.
+    """
     model_id = record.id
     slider_ids = [f"model-slider-{model_id}-{p.name}" for p in record.params]
     if not slider_ids:
         return
 
+    reset_id = f"model-reset-{model_id}"
+    preset_ids = [f"model-preset-{model_id}-{n}" for n in range(len(record.presets))]
+    all_btn_ids = [reset_id] + preset_ids
+
     @app.callback(
         [Output(sid, "value") for sid in slider_ids],
-        Input(f"model-reset-{model_id}", "n_clicks"),
+        [Input(bid, "n_clicks") for bid in all_btn_ids],
         prevent_initial_call=True,
     )
-    def _reset(_clicks, _record=record):
-        return [p.default for p in _record.params]
+    def _apply_control(*_clicks, _record=record, _preset_ids=preset_ids):
+        triggered = ctx.triggered_id
+        if triggered is None:
+            return no_update
 
+        # Reset
+        if triggered == f"model-reset-{_record.id}":
+            return [p.default for p in _record.params]
 
-# ---------------------------------------------------------------------------
-# Preset buttons — each preset sets all sliders to its param values
-# ---------------------------------------------------------------------------
+        # Preset: find which one
+        for n, pid in enumerate(_preset_ids):
+            if triggered == pid:
+                pp = _record.presets[n]["params"]
+                return [pp.get(p.name, p.default) for p in _record.params]
 
-def _make_preset_callbacks(app, record) -> None:
-    model_id = record.id
-    if not record.presets:
-        return
-    slider_ids = [f"model-slider-{model_id}-{p.name}" for p in record.params]
-
-    for preset in record.presets:
-        preset_id = f"model-preset-{model_id}-{preset['label'].replace(' ', '-').lower()}"
-        _make_one_preset_callback(app, preset_id, slider_ids, preset["params"], record)
-
-
-def _make_one_preset_callback(app, preset_id, slider_ids, preset_params, record) -> None:
-    @app.callback(
-        [Output(sid, "value") for sid in slider_ids],
-        Input(preset_id, "n_clicks"),
-        prevent_initial_call=True,
-    )
-    def _apply_preset(_clicks, _record=record, _pp=preset_params):
-        return [_pp.get(p.name, p.default) for p in _record.params]
+        return no_update
 
 
 # ---------------------------------------------------------------------------

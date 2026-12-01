@@ -186,13 +186,15 @@ def _figure_section(r: ModelRecord) -> html.Div:
                 style={"fontSize": "0.75rem", "color": "var(--muted)",
                        "marginBottom": "0.3rem"},
             ),
-            dcc.Slider(
-                id=sid,
-                min=p.min, max=p.max, step=p.step, value=p.default,
-                marks=None,
-                tooltip={"placement": "bottom", "always_visible": False},
-                className="model-slider",
-                # aria-label for keyboard / screen reader accessibility
+            html.Div(
+                dcc.Slider(
+                    id=sid,
+                    min=p.min, max=p.max, step=p.step, value=p.default,
+                    marks=None,
+                    tooltip={"placement": "bottom", "always_visible": False},
+                    className="model-slider",
+                ),
+                role="group",
                 **{"aria-label": label_text},
             ),
             html.Div(
@@ -201,10 +203,10 @@ def _figure_section(r: ModelRecord) -> html.Div:
             ),
         ], style={"marginBottom": "1rem"}))
 
-    # Preset buttons
+    # Preset buttons — use index-based ids to avoid invalid characters in labels
     preset_btns = []
-    for preset in r.presets:
-        preset_id = f"model-preset-{r.id}-{preset['label'].replace(' ', '-').lower()}"
+    for n, preset in enumerate(r.presets):
+        preset_id = f"model-preset-{r.id}-{n}"
         preset_btns.append(
             dbc.Button(
                 preset["label"],

@@ -4,7 +4,7 @@ import os
 
 import dash
 import dash_bootstrap_components as dbc
-from dash import Input, Output, dcc, html
+from dash import Input, Output, State, dcc, html
 
 import config
 
@@ -29,6 +29,8 @@ app.layout = dbc.Container(
     children=[
         dcc.Location(id="url", refresh=False),
         dcc.Store(id="theme-store", storage_type="local", data="dark"),
+        # Dummy sink for the theme clientside callback (Store.modified_timestamp is read-only)
+        html.Div(id="theme-sink", style={"display": "none"}),
         # Mobile top-nav (hidden on ≥576 px via CSS)
         html.Div([
             dcc.Link(
@@ -100,8 +102,15 @@ _register_all_callbacks()
 # Uses a separate dummy output so there is no store→store loop.
 # ---------------------------------------------------------------------------
 app.clientside_callback(
-    "(function(theme){if(theme==='light'){document.documentElement.classList.add('theme-light');}else{document.documentElement.classList.remove('theme-light');}return window.dash_clientside.no_update;})",
-    Output("theme-store", "modified_timestamp"),
+    """function(theme) {
+        if (theme === 'light') {
+            document.documentElement.classList.add('theme-light');
+        } else {
+            document.documentElement.classList.remove('theme-light');
+        }
+        return '';
+    }""",
+    Output("theme-sink", "children"),
     Input("theme-store", "data"),
 )
 
