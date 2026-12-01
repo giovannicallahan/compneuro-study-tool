@@ -646,3 +646,10 @@ a { color: var(--accent2); }
 .dash-dropdown .VirtualizedSelectOption { background-color: var(--surface2) !important; color: var(--text) !important; }
 .dash-dropdown .VirtualizedSelectFocusedOption { background-color: var(--surface) !important; color: var(--accent) !important; }
 .dash-dropdown .is-focused:not(.is-open) > .Select-control { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--glow) !important; }
+
+/* Note beside the Beginner/Advanced switch */
+.level-note { font-size: 0.82rem; color: var(--muted); margin-top: 0.35rem; min-height: 1.2em; }
+.level-note a { color: var(--accent2); font-weight: 600; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.fold { scroll-margin-top: 64px; }

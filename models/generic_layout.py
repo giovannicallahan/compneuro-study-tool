@@ -158,6 +158,8 @@ def _header(r: ModelRecord) -> html.Div:
                 style={"fontSize": "0.82rem"},
             ),
         ], className="mt-2"),
+        html.Div(id=f"model-level-note-{r.id}", className="level-note",
+                 **{"aria-live": "polite"}),
     ], className="mb-3")
 
 

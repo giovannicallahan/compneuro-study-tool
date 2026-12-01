@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import numpy as np
 import plotly.graph_objects as go
-from dash import Input, Output, State, ctx, no_update
+from dash import Input, Output, State, ctx, html, no_update
 
 from components.dark_theme import apply_theme
 from models.generic_layout import _fmt
@@ -223,10 +223,28 @@ def _make_qa_callback(app, model_id: str, q_idx: int) -> None:
 # Go-deeper visibility (Beginner hides it)
 # ---------------------------------------------------------------------------
 
+def deeper_state(level, model_id: str):
+    """What the Beginner/Advanced switch does to a model page.
+
+    Advanced shows the "Go deeper" section already open and puts a note with a
+    jump link beside the switch, because the section sits far down the page and
+    a closed row appearing off-screen looked like the switch did nothing.
+    """
+    if level != "advanced":
+        return {"display": "none"}, False, []
+    note = [
+        "Advanced adds a section: derivation, fitting and variants. ",
+        html.A("Jump to Go deeper", href=f"#model-deeper-{model_id}"),
+    ]
+    return {"display": "block"}, True, note
+
+
 def _make_deeper_visibility(app, model_id: str) -> None:
     @app.callback(
         Output(f"model-deeper-{model_id}", "style"),
+        Output(f"model-deeper-{model_id}", "open"),
+        Output(f"model-level-note-{model_id}", "children"),
         Input("model-level-toggle", "value"),
     )
     def _toggle_deeper(level):
-        return {"display": "none"} if level == "beginner" else {"display": "block"}
+        return deeper_state(level, model_id)
