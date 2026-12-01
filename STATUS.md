@@ -276,6 +276,9 @@ Done since `d4bd4bf`:
 - 10 simulation faults fixed (real Wilson-Cowan limit cycle, XOR solved at default, truthful presets/captions).
 - `config.py` trimmed; debug off unless `COMPNEURO_DEBUG=1`.
 
-In progress: Codex review fixes for the simulation models; new models batch 1 (`models/batch1_models.py`: sdt_yes_no, q_learning, fitzhugh_nagumo, later_model).
+- 12 new models in `models/batch1_models.py`, `batch2_models.py`, `batch3_models.py` (44 models in total), each reviewed by Codex and corrected.
+- Hosting prep: `gunicorn` in requirements, `Procfile` (`gunicorn app:server`).
 
-Next: further model batches; hosting (owner's decision) and the CogViz link to `/model/<cogviz_id>`.
+State: 44 models, 1539 tests pass, all 44 pages checked in the browser. HEAD `c91f473`.
+
+Next: hosting (owner's decision), then the link from CogViz's modelling step to `/model/<cogviz_id>`. Ideas not started: 3D phase-space views for the neuron models, more model batches (template `models/batch2_models.py`, see the `compneuro-model-round` skill).
