@@ -24,3 +24,9 @@ def test_guide_names_real_controls(rec):
     names = [p.label.lower() for p in rec.params] + [p["label"].lower() for p in rec.presets] + ["reset"]
     for step in rec.guide.get("try_this", []):
         assert any(n in step.lower() for n in names), f"{rec.id}: step names no control: {step[:60]}"
+
+
+@pytest.mark.parametrize("rec", all_records(), ids=lambda r: r.id)
+def test_every_param_has_down_effect(rec):
+    for p in rec.params:
+        assert p.down_effect and len(p.down_effect) >= 20, f"{rec.id}.{p.name} has no down_effect"

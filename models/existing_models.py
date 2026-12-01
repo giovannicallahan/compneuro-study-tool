@@ -1439,7 +1439,7 @@ register(ModelRecord(
     ),
     params=[
         ParamSpec("epsilon", "ε", "Exploration rate", 0.0, 0.5, 0.1, 0.01, "",
-                  "Probability of choosing a random arm (ε-greedy).", "More exploration — lower regret early but higher regret asymptotically."),
+                  "Probability of choosing a random arm (ε-greedy).", "More exploration: more pulls are spent on random arms, so regret keeps growing faster over the run."),
         ParamSpec("n_arms", "K", "Number of arms", 2, 10, 5, 1, "",
                   "Number of bandit arms (reward probabilities linearly spaced 0.1–0.9).", "More arms — harder problem, more regret for ε-greedy."),
         ParamSpec("n_trials", "T", "Trials", 100, 1000, 500, 50, "",
