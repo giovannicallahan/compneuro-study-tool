@@ -176,7 +176,9 @@ def run_wilson_cowan(
 
     Returns
     -------
-    dict: t, E, I_pop, nullclines (for phase portrait)
+    dict: t, E, I_pop, and nullcline point sets:
+          nullcline_e_grid / nullcline_I_on_E: (E, I) points where dE/dt = 0
+          nullcline_i_grid / nullcline_E_on_I: (I, E) points where dI/dt = 0
     """
     k_e = 1.0 - 1.0 / (1.0 + np.exp(a_e * theta_e))
     k_i = 1.0 - 1.0 / (1.0 + np.exp(a_i * theta_i))
@@ -198,21 +200,42 @@ def run_wilson_cowan(
         e, ip = (e + dt * (-e + (k_e - r * e) * se) / tau_e,
                  ip + dt * (-ip + (k_i - r * ip) * si) / tau_i)
 
-    # Nullclines: E-nullcline as I(E), I-nullcline as E(I)
-    e_grid = np.linspace(0.0, 0.5, 200)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        I_null_E = (c_ee * e_grid + I_e
-                    - _wc_sigmoid_inv(e_grid / (k_e - r * e_grid), a_e, theta_e)) / c_ie
-        i_grid = np.linspace(0.0, 0.5, 200)
-        E_null_I = (_wc_sigmoid_inv(i_grid / (k_i - r * i_grid), a_i, theta_i)
-                    + c_ii * i_grid - I_i) / c_ei
+    # Nullclines as point sets (E, I) on [0, 1] x [0, 1], found as sign changes of
+    # dE/dt and dI/dt along both grid directions.  This needs no division by a
+    # coupling, so it also works when c_ie or c_ei is 0.
+    g = np.linspace(0.0, 1.0, 201)
+    EE, II = np.meshgrid(g, g, indexing="ij")   # EE[a, b] = g[a], II[a, b] = g[b]
+    F_E = -EE + (k_e - r * EE) * _wc_sigmoid(c_ee * EE - c_ie * II + I_e, a_e, theta_e)
+    F_I = -II + (k_i - r * II) * _wc_sigmoid(c_ei * EE - c_ii * II + I_i, a_i, theta_i)
+
+    def _zero_points(F):
+        pts_e, pts_i = [], []
+        # crossings along E (axis 0)
+        a, b = F[:-1, :], F[1:, :]
+        ia, ib = np.nonzero((a == 0) | (a * b < 0))
+        num, den = a[ia, ib], a[ia, ib] - b[ia, ib]
+        frac = np.divide(num, den, out=np.zeros_like(num), where=den != 0)
+        pts_e.append(g[ia] + frac * (g[1] - g[0])); pts_i.append(g[ib])
+        # crossings along I (axis 1)
+        a, b = F[:, :-1], F[:, 1:]
+        ia, ib = np.nonzero((a == 0) | (a * b < 0))
+        num, den = a[ia, ib], a[ia, ib] - b[ia, ib]
+        frac = np.divide(num, den, out=np.zeros_like(num), where=den != 0)
+        pts_e.append(g[ia]); pts_i.append(g[ib] + frac * (g[1] - g[0]))
+        pe, pi = np.concatenate(pts_e), np.concatenate(pts_i)
+        order = np.lexsort((pi, pe))
+        return pe[order], pi[order]
+
+    null_E_e, null_E_i = _zero_points(F_E)   # dE/dt = 0
+    null_I_e, null_I_i = _zero_points(F_I)   # dI/dt = 0
 
     return {
         "t": t,
         "E": E,
         "I_pop": I_pop,
-        "nullcline_e_grid": e_grid,
-        "nullcline_I_on_E": I_null_E,
-        "nullcline_i_grid": i_grid,
-        "nullcline_E_on_I": E_null_I,
+        # E-nullcline points (E, I) and I-nullcline points (E, I)
+        "nullcline_e_grid": null_E_e,
+        "nullcline_I_on_E": null_E_i,
+        "nullcline_i_grid": null_I_i,
+        "nullcline_E_on_I": null_I_e,
     }

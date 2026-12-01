@@ -132,12 +132,12 @@ GUIDES: dict[str, dict] = {
             'You use the Wilson-Cowan model to describe two interacting populations of neurons: an excitatory group that boosts activity and an inhibitory group that suppresses it. It is used to ask when such a circuit settles to a steady level and when it produces a rhythm, a repeating rise and fall.'
         ),
         "read_chart": (
-            'The x axis is time in milliseconds. The y axis is population activity, the fraction of the group that is active, from 0 to 1. The E line is the excitatory group and the I line is the inhibitory group. Look at whether the lines settle flat or keep rising and falling.'
+            'The x axis is time in milliseconds. The y axis is population activity, the fraction of the group that is active, from 0 to 1. The E line is the excitatory group and the I line is the inhibitory group. The chart shows the first 500 ms; the caption judges the long run from a 2000 ms run. Look at whether the lines settle flat or keep rising and falling.'
         ),
         "try_this": [
             'Click Default (oscillation). E and I keep rising and falling; E swings between about 0.10 and 0.27, with one cycle about every 51 ms. Excitation builds up, switches on inhibition, which shuts excitation down, and the cycle repeats.',
             'Click Fixed point (low drive). E settles near 0.03 and stays flat. With a little less drive, the excitatory group never gets past its threshold, so no rhythm starts.',
-            'Click High drive (settles). The lines wiggle at first, the wiggles die out within about 200 ms, and E settles near 0.32. Too much drive also stops the rhythm, this time at a high steady level.',
+            'Click High drive (settles). The lines wiggle at first, the wiggles die out within about 200 ms, and E settles near 0.32. The caption calls this a damped oscillation that dies out: too much drive also stops the rhythm, this time at a high steady level.',
         ],
         "in_a_study": (
             'The model is used to explain brain rhythms and signals like the EEG, the electrical activity recorded from the scalp. Researchers report the coupling strengths and whether the circuit sits at a steady state or oscillates, often shown in a phase plane, a plot of E against I.'
@@ -198,21 +198,22 @@ GUIDES: dict[str, dict] = {
     "predictive_coding": {
         "what_for": (
             "You use this model to explore predictive coding, the idea that higher brain levels send down "
-            "predictions and lower levels pass up only the error, the part that was not predicted. "
-            "It shows how a prediction catches up with a changing input and how errors spike at surprises."
+            "predictions and lower levels pass up the error, the part that was not predicted. "
+            "It shows how a top-down prediction both follows and holds back what the lower level represents."
         ),
         "read_chart": (
             "The x axis is the time step. The y axis is the signal value. Input is the stimulus, which jumps "
-            "at steps 33 and 66. Representation is the lower level's estimate, Prediction is the higher level's guess, "
-            "and Error is Representation minus Prediction. Watch the Error line after each jump."
+            "at steps 33 and 66. Representation is the lower level's estimate, pushed toward the Input and pulled "
+            "back toward the Prediction, the higher level's guess. Error is Representation minus Prediction."
         ),
         "try_this": [
-            "Click Default. After each jump in the Input, the Error swings away from zero, then shrinks back as "
-            "the Prediction catches up. Large errors mark surprises.",
-            "Click Slow updates. The Error stays large for a long time; just before step 33 the Prediction is "
-            "only about 0.4 while the Representation is near 1. Slow learning means persistent surprise.",
-            "Click Fast updates. The Error spikes sharply at each jump, then falls to almost zero well before the "
-            "next jump. Fast updates track the input closely but react strongly to every change.",
+            "Click Default. Just before step 33 the Representation has reached about 0.87 for an Input of 1, "
+            "with the Prediction at about 0.76. The prediction pulls the representation back, so it does not "
+            "simply copy the input.",
+            "Click Slow updates. The Representation only reaches about 0.61 before the Input changes, because "
+            "the Prediction lags far behind, near 0.24. A slow, stubborn expectation holds perception back.",
+            "Click Fast updates. The Error swings to about -0.9 right after the first jump, then returns close "
+            "to zero well before the next one. When predictions update quickly, surprise is large but brief.",
         ],
         "in_a_study": (
             "Predictive coding is used to explain responses to unexpected events, such as the mismatch "
@@ -220,8 +221,8 @@ GUIDES: dict[str, dict] = {
             "framed as precision, meaning how much an error is trusted, and report error size after surprises."
         ),
         "common_mistake": (
-            "Reading this page as a full predictive coding network. Here the representation simply follows the "
-            "input and the error does not feed back into it, so it shows the idea, not the full theory."
+            "Reading the Error line as the whole surprise signal. It is only the gap between the two levels; the gap "
+            "between the Input and the Representation is a second error, not drawn here, and both drive the representation."
         ),
     },
     "belief_updating": {
@@ -346,11 +347,11 @@ GUIDES: dict[str, dict] = {
             'You use the multi-armed bandit to study the trade-off between exploring, trying options to learn about them, and exploiting, picking the one that looks best. Each arm is like a slot machine with its own chance of paying out. Two strategies are compared: epsilon-greedy and UCB1.'
         ),
         "read_chart": (
-            'The x axis is the trial number. The y axis is cumulative regret, the total reward lost so far by not picking the best arm every time. Each line is one strategy. A line that flattens means the strategy has found the best arm; a steady climb means it keeps paying for its choices.'
+            'The x axis is the trial number. The y axis is cumulative expected regret: on each trial it adds the gap between the best arm\'s true payout chance and that of the arm chosen. Each line is one strategy. A flat stretch means the best arm was being pulled; a steady climb means worse arms keep being chosen.'
         ),
         "try_this": [
-            "Click Default (ε=0.1), which sets Exploration rate to 0.1. The epsilon-greedy line ends near 23 and the UCB1 line near 57. In this run, picking a random arm 10 percent of the time lost less than UCB1's systematic trying.",
-            'Set Exploration rate to 0.4. The epsilon-greedy line now climbs steeply and ends near 81, above UCB1, while the UCB1 line does not change. Exploring 40 percent of the time keeps paying for arms you already know are worse.',
+            "Click Default (ε=0.1), which sets Exploration rate to 0.1. The epsilon-greedy line ends near 21 and the UCB1 line near 57. In this run, picking a random arm 10 percent of the time lost less than UCB1's systematic trying. Both strategies first pull each arm once, in order.",
+            'Set Exploration rate to 0.4. The epsilon-greedy line now climbs steeply and ends near 77, above UCB1, while the UCB1 line does not change. Exploring 40 percent of the time keeps paying for arms you already know are worse.',
             'Set Exploration rate back to 0.1 and Number of arms to 2. Now the UCB1 line ends lower than epsilon-greedy. Which strategy wins depends on the problem.',
         ],
         "in_a_study": (

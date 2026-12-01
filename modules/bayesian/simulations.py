@@ -116,13 +116,25 @@ def run_predictive_coding(
     T: int = 100,
     seed: int = 42,
 ) -> dict:
-    """Minimal 2-level predictive coding network.
+    """Minimal 2-level predictive coding loop.
+
+    Level 1 holds a representation r of the input s; level 2 holds a
+    prediction p of r.  Two prediction errors drive the updates:
+        e_s = s - r          bottom-up (sensory) error
+        e_p = r - p          error between level 1 and the top-down prediction
+        r  <- r + alpha_err  * (e_s - e_p)   # r is pulled toward the input AND toward the prediction
+        p  <- p + alpha_pred * e_p           # the prediction moves toward r
+    Each update is a gradient step on F = (e_s**2 + e_p**2) / 2.  At the steady
+    state both errors are zero and r = p = s.  alpha_err is kept at or below
+    0.6, where this loop is stable for every alpha_pred up to 0.5; larger
+    values are capped at 0.6 (the older module page allows up to 0.9).
+    The simulation is deterministic (no noise); `seed` is kept for compatibility.
 
     Returns
     -------
-    dict: t, input_signal, representation, prediction, pred_error
+    dict: t, input_signal, representation, prediction, pred_error (e_p), sensory_error (e_s)
     """
-    rng = np.random.default_rng(seed)
+    alpha_err = min(float(alpha_err), 0.6)
     t = np.arange(T)
     # Piecewise constant input signal
     s = np.zeros(T)
@@ -134,17 +146,18 @@ def run_predictive_coding(
     r_hat = np.zeros(T)   # Level 2 prediction
 
     for i in range(1, T):
-        e = r[i - 1] - r_hat[i - 1]      # prediction error
-        r[i] = r[i - 1] + alpha_err * (s[i - 1] - r[i - 1])
-        r_hat[i] = r_hat[i - 1] + alpha_pred * e
+        e_s = s[i - 1] - r[i - 1]          # bottom-up sensory error
+        e_p = r[i - 1] - r_hat[i - 1]      # error against the top-down prediction
+        r[i] = r[i - 1] + alpha_err * (e_s - e_p)
+        r_hat[i] = r_hat[i - 1] + alpha_pred * e_p
 
-    pred_error = r - r_hat
     return {
         "t": t,
         "input_signal": s,
         "representation": r,
         "prediction": r_hat,
-        "pred_error": pred_error,
+        "pred_error": r - r_hat,
+        "sensory_error": s - r,
     }
 
 

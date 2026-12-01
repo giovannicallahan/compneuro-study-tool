@@ -43,7 +43,9 @@ def _nn_sim_mlp(params):
                          hidden_size=int(params["hidden"]))
     loss = result["loss_history"]
     return {"x": np.arange(1, len(loss) + 1), "y": loss,
-            "caption": f"Loss falls to {result['final_loss']:.4f} after {len(loss)} epochs, with final accuracy of {result['final_accuracy']*100:.0f}% on the XOR problem."}
+            "caption": (f"After {len(loss)} epochs the trained network's mean squared error is "
+                        f"{result['final_loss']:.4f} and it answers {result['final_accuracy']*100:.0f}% "
+                        f"of the four XOR cases correctly.")}
 
 
 def _nn_sim_hopfield(params):
@@ -56,10 +58,15 @@ def _nn_sim_hopfield(params):
     traj = result["trajectory"]
     N = traj.shape[1]
     overlaps = np.array([np.dot(traj[i], patterns[0]) / N for i in range(len(traj))])
-    if overlaps[-1] >= 0.995:
-        verdict = "pattern 0 is recalled exactly"
+    final = traj[-1]
+    with np.errstate(all="ignore"):
+        stable = bool(np.all(np.where(result["W"] @ final >= 0, 1.0, -1.0) == final))
+    if stable and overlaps[-1] >= 0.995:
+        verdict = "pattern 0 is recalled exactly and the state no longer changes"
+    elif stable:
+        verdict = "recall is incomplete: the network has settled in a different stable state"
     else:
-        verdict = "recall is incomplete: the network settled in a different state"
+        verdict = "the network is still changing, so it has not settled yet"
     return {"x": np.arange(len(overlaps)), "y": overlaps,
             "caption": (f"After {int(params['n_steps'])} update steps the overlap with pattern 0 is "
                         f"{overlaps[-1]:.2f}, so {verdict}.")}
@@ -100,29 +107,39 @@ def _ds_sim_lif(params):
 
 def _ds_sim_wc(params):
     from modules.dynamical_systems.simulations import run_wilson_cowan
+    # Run 2000 ms to judge the long-run behaviour; plot the first 500 ms.
+    T_run, T_show = 2000.0, 500.0
     result = run_wilson_cowan(c_ee=params["c_ee"], c_ei=params["c_ei"],
                               c_ie=params["c_ie"], c_ii=params["c_ii"],
-                              I_e=params["I_e"])
+                              I_e=params["I_e"], T=T_run)
     t_full, E_full, I_full = result["t"], result["E"], result["I_pop"]
-    # Judge the long-run behaviour from the last third of the run.
-    late = E_full[t_full >= t_full[-1] * 2 / 3]
-    amp = float(late.max() - late.min())
-    if amp > 0.01:
+
+    def _amp(a, b):
+        seg = E_full[(t_full >= a) & (t_full < b)]
+        return float(seg.max() - seg.min())
+
+    early = _amp(100.0, 300.0)                  # after the start-up transient
+    prev = _amp(T_run - 400.0, T_run - 200.0)   # two successive late windows
+    last = _amp(T_run - 200.0, T_run)
+    if last > 0.005 and last >= 0.95 * prev:
+        late = E_full[t_full >= T_run - 200.0]
         d = np.diff(late)
         peaks = np.flatnonzero((d[:-1] > 0) & (d[1:] <= 0))
-        if peaks.size >= 2:
-            dt = t_full[1] - t_full[0]
-            period = float(np.mean(np.diff(peaks))) * dt
-            caption = (f"E and I keep oscillating: E swings between {late.min():.2f} and "
-                       f"{late.max():.2f} with a period of about {period:.0f} ms.")
-        else:
-            caption = (f"E is still changing at the end of the run, between {late.min():.2f} "
-                       f"and {late.max():.2f}.")
+        period = float(np.mean(np.diff(peaks))) * (t_full[1] - t_full[0]) if peaks.size >= 2 else float("nan")
+        caption = (f"E and I keep oscillating (a limit cycle): E swings between {late.min():.2f} and "
+                   f"{late.max():.2f} with a period of about {period:.0f} ms.")
+    elif last > 0.005:
+        caption = (f"A damped oscillation: E keeps rising and falling, but each swing is smaller than the one "
+                   f"before, so it slowly dies out toward E near {E_full[-1]:.2f}.")
+    elif early > 0.01:
+        caption = (f"A damped oscillation that dies out: after a few shrinking swings, activity settles to a "
+                   f"steady state (a fixed point) with E near {E_full[-1]:.2f} and I near {I_full[-1]:.2f}.")
     else:
         caption = (f"Activity settles to a steady state (a fixed point): E near {E_full[-1]:.2f} "
                    f"and I near {I_full[-1]:.2f}.")
+    show = t_full < T_show
     step = 10  # plot every 0.5 ms; integration used 0.05 ms steps
-    t, E, I_pop = t_full[::step], E_full[::step], I_full[::step]
+    t, E, I_pop = t_full[show][::step], E_full[show][::step], I_full[show][::step]
     traces = [{"x": t, "y": E, "name": "E (excitatory)"},
               {"x": t, "y": I_pop, "name": "I (inhibitory)"}]
     return {"x": t, "y": E, "traces": traces, "caption": caption}
@@ -173,9 +190,12 @@ def _bay_sim_pred_coding(params):
         {"x": result["t"], "y": result["pred_error"], "name": "Error"},
     ]
     return {"x": result["t"], "y": result["pred_error"], "traces": traces,
-            "caption": ("The representation follows the input, and the prediction catches up with the "
-                        "representation; the error (representation minus prediction) jumps at each change "
-                        "in the input and then shrinks.")}
+            "caption": (f"The representation is pushed toward the input and pulled back toward the prediction. "
+                        f"Just before the input first changes (step {len(result['t']) // 3 - 1}), the representation "
+                        f"is at {result['representation'][len(result['t']) // 3 - 1]:.2f} for an input of 1.00, "
+                        f"with the prediction at {result['prediction'][len(result['t']) // 3 - 1]:.2f}; the error "
+                        f"(representation minus prediction) swings away from zero after each change in the input "
+                        f"and returns toward zero as the prediction catches up.")}
 
 
 def _bay_sim_belief(params):
@@ -309,7 +329,7 @@ register(ModelRecord(
         {"q": "Why can't a perceptron solve XOR?",
          "a": "XOR is not linearly separable: no single straight line can divide the four XOR inputs into their two classes."},
         {"q": "How does the perceptron update differ from gradient descent on a loss function?",
-         "a": "The perceptron update is equivalent to gradient descent on the number of misclassified points, but only fires when there is an error (δ ≠ 0)."},
+         "a": "It is not gradient descent on a smooth loss such as squared error. The perceptron rule changes the weights only after a mistake: w ← w + α(y − ŷ)x moves the boundary so that the misclassified example lies closer to, or on, its correct side. This is a step on the perceptron loss, which counts how far misclassified examples lie on the wrong side; correctly classified examples cost nothing and cause no update."},
     ],
     expert=(
         "**Perceptron convergence theorem.**  If data are linearly separable with margin γ and "
@@ -366,11 +386,12 @@ register(ModelRecord(
             'Forward pass: each layer applies a linear transformation then a non-linearity f (sigmoid here).',
         ),
         EquationStep(
-            r'\mathcal{L} = \frac{1}{N}\sum_i (y_i - \hat{y}_i)^2',
-            'Mean-squared-error loss over the N training examples.',
+            r'\mathcal{L} = \tfrac{1}{2}\sum_i (y_i - \hat{y}_i)^2',
+            'The loss the network minimises: half the summed squared error over the N = 4 XOR examples. '
+            'The chart plots the mean squared error, (1/N) Σ (y − ŷ)², which is the same loss scaled by 2/N, so both fall together.',
         ),
         EquationStep(
-            r"\delta^{(L)} = \frac{\partial \mathcal{L}}{\partial z^{(L)}} = \frac{2}{N}(\hat{y} - y) \cdot f'(z^{(L)})",
+            r"\delta^{(L)} = \frac{\partial \mathcal{L}}{\partial z^{(L)}} = (\hat{y} - y) \cdot f'(z^{(L)})",
             'Output-layer error signal (delta), combining the loss gradient and the activation derivative.',
         ),
         EquationStep(
@@ -573,7 +594,7 @@ register(ModelRecord(
         {"q": "What is a fixed-point attractor in a rate network?",
          "a": "A state r* where dr/dt = 0: the network settles and stays there. It corresponds to f(Wr* + I) = r*."},
         {"q": "What condition on W leads to oscillations?",
-         "a": "If the eigenvalues of the Jacobian (linearised W near a fixed point) have positive imaginary parts, the network oscillates — this requires sufficient anti-symmetric (E-I) interactions."},
+         "a": "Linearise around a fixed point and look at the eigenvalues of the Jacobian, J = (−1 + D W)/τ, where D holds the sigmoid slopes at that point. A complex pair (non-zero imaginary part) means activity spirals around the fixed point, and the imaginary part sets the local frequency. The real part decides what happens: negative means the spiral dies out (a damped oscillation), positive means it grows, and in a sigmoid network saturation can then cap it in a sustained oscillation (a limit cycle). Complex eigenvalues need enough non-symmetric interaction, such as E exciting I while I inhibits E."},
         {"q": "What does the time constant τ control?",
          "a": "How quickly firing rates respond to changes in input or connectivity. Faster τ = quicker dynamics; slower τ = rate changes are sluggish."},
     ],
@@ -786,19 +807,19 @@ register(ModelRecord(
     params=[
         ParamSpec("c_ee", "c_EE", "E→E coupling", 0.0, 20.0, 16.0, 0.5, "",
                   "Recurrent excitation strength.",
-                  "Stronger self-excitation — larger oscillations; with too little (about 12 or less) activity stays at a low steady level."),
+                  "Stronger self-excitation — larger oscillations; below about 15 the rhythm dies out and activity settles, close to zero by about 12."),
         ParamSpec("c_ei", "c_EI", "E→I coupling", 0.0, 20.0, 15.0, 0.5, "",
                   "How much E drives I.",
-                  "More E→I drive — stronger inhibitory feedback holds E lower; with too little (about 10 or less) E sits at a high steady level."),
+                  "More E→I drive — stronger inhibitory feedback holds E lower; a lasting rhythm needs about 12.5 to 17.5, and outside that range activity settles (high below it, low above it)."),
         ParamSpec("c_ie", "c_IE", "I→E coupling", 0.0, 20.0, 12.0, 0.5, "",
                   "How much I suppresses E.",
-                  "Stronger inhibition of E — E is held lower; with weak inhibition E sits at a high steady level without oscillating."),
+                  "Stronger inhibition of E — E is held lower; below about 9 the rhythm dies out and E settles at a higher steady level."),
         ParamSpec("c_ii", "c_II", "I→I coupling", 0.0, 20.0, 3.0, 0.5, "",
                   "Recurrent inhibition strength (inhibitory cells inhibiting each other).",
-                  "More I self-inhibition — the inhibitory brake weakens, E settles higher and the oscillation stops (from about 8)."),
+                  "More I self-inhibition — the inhibitory brake weakens; above about 4 the rhythm dies out and E settles at a higher steady level."),
         ParamSpec("I_e", "I_E", "External drive to E", 0.0, 4.0, 1.25, 0.05, "",
                   "External input to the excitatory population.",
-                  "Stronger drive — activity rises; the oscillation starts at about 1.1 and dies out again at high drive (about 2.5 and above)."),
+                  "Stronger drive — activity rises; a lasting rhythm starts at about 1.1, and from about 2 it becomes a damped oscillation that dies out at a higher steady level."),
     ],
     simulate=_ds_sim_wc,
     x_label="Time (ms)",
@@ -1050,33 +1071,37 @@ register(ModelRecord(
     ),
     params=[
         ParamSpec("alpha_pred", "α_pred", "Prediction update rate", 0.01, 0.5, 0.1, 0.01, "",
-                  "How fast the high-level representation updates to reduce prediction error.",
-                  "Top-down predictions update faster."),
-        ParamSpec("alpha_err", "α_err", "Error update rate", 0.1, 0.9, 0.3, 0.05, "",
-                  "How fast the low-level representation tracks the input.",
-                  "Bottom-up representations track input more closely."),
+                  "How fast the level-2 prediction moves toward the level-1 representation.",
+                  "Top-down predictions catch up faster, so they hold the representation back less."),
+        ParamSpec("alpha_err", "α_err", "Error update rate", 0.1, 0.6, 0.3, 0.05, "",
+                  "How strongly the two prediction errors (from the input and from the prediction) update the level-1 representation.",
+                  "The representation reacts faster to both errors."),
     ],
     simulate=_bay_sim_pred_coding,
     x_label="Time step",
     y_label="Signal value",
     equation_steps=[
         EquationStep(
-            r'e = r - \hat{r}',
-            'Prediction error e: difference between level-1 representation r and level-2 prediction r̂.',
+            r'e_s = s - r, \qquad e = r - \hat{r}',
+            'Two prediction errors: e_s is how far the level-1 representation r is from the sensory input s (bottom-up); '
+            'e is how far r is from the level-2 prediction r̂ (top-down).',
+        ),
+        EquationStep(
+            r'r \leftarrow r + \alpha_{\text{err}} \cdot (e_s - e)',
+            'Level 1 is pushed toward the input by e_s and pulled back toward the prediction by e. '
+            'This is the feedback loop: the top-down prediction shapes the representation.',
         ),
         EquationStep(
             r'\hat{r} \leftarrow \hat{r} + \alpha_{\text{pred}} \cdot e',
-            'Level 2 updates its prediction to reduce e (gradient descent on prediction error).',
-        ),
-        EquationStep(
-            r'r \leftarrow r + \alpha_{\text{err}} \cdot (s - r)',
-            'Level 1 tracks the sensory input s, moving r toward s at rate α_err.',
+            'Level 2 moves its prediction toward the representation. Both updates are gradient steps that shrink '
+            'the total squared error (e_s² + e²)/2; when both errors reach zero, r = r̂ = s.',
         ),
     ],
     assumptions=[
         "Two-level hierarchy (can be extended).",
-        "Linear predictions and updates (Gaussian noise).",
-        "Separable time scales for prediction and representation updates.",
+        "Linear predictions and updates (equivalent to Gaussian beliefs with equal precision at both levels).",
+        "No noise: the input is a clean step signal, so every run is the same.",
+        "Error update rate is kept at 0.6 or below, where this loop is stable.",
     ],
     when_not_to_use=[
         "When a full generative model with non-linear latent structure is needed.",
@@ -1112,7 +1137,7 @@ register(ModelRecord(
     presets=[
         {"label": 'Slow updates', "params": {'alpha_pred': 0.02, 'alpha_err': 0.15}},
         {"label": 'Default', "params": {'alpha_pred': 0.1, 'alpha_err': 0.3}},
-        {"label": 'Fast updates', "params": {'alpha_pred': 0.3, 'alpha_err': 0.7}},
+        {"label": 'Fast updates', "params": {'alpha_pred': 0.3, 'alpha_err': 0.6}},
     ],
     prerequisites=["gaussian_inference"],
 ))
@@ -1439,7 +1464,7 @@ register(ModelRecord(
     ),
     params=[
         ParamSpec("epsilon", "ε", "Exploration rate", 0.0, 0.5, 0.1, 0.01, "",
-                  "Probability of choosing a random arm (ε-greedy).", "More exploration: more pulls are spent on random arms, so regret keeps growing faster over the run."),
+                  "Probability of choosing a random arm (ε-greedy).", "More exploration: after the warm-up more pulls go to random arms, so regret keeps growing faster over the run."),
         ParamSpec("n_arms", "K", "Number of arms", 2, 10, 5, 1, "",
                   "Number of bandit arms (reward probabilities linearly spaced 0.1–0.9).", "More arms — harder problem, more regret for ε-greedy."),
         ParamSpec("n_trials", "T", "Trials", 100, 1000, 500, 50, "",
@@ -1463,13 +1488,16 @@ register(ModelRecord(
         ),
         EquationStep(
             r'\text{Regret}_t = \sum_{\tau=1}^{t} [\mu^* - \mu_{a_\tau}]',
-            'Cumulative regret: total missed reward compared with always pulling the best arm.',
+            'Cumulative expected regret: on each trial add the gap between the best arm\'s mean μ* and the chosen arm\'s mean. '
+            'It stays flat while the best arm is being pulled.',
         ),
     ],
     assumptions=[
         "Stationary arm reward probabilities.",
         "Independent pulls (no correlation between arms).",
         "Bernoulli rewards (0 or 1).",
+        "Both strategies start by pulling each arm once, in order; after that ε-greedy picks a random arm with probability ε.",
+        "Regret is expected regret: it uses each arm's true mean, not the reward actually received.",
     ],
     when_not_to_use=[
         "When arm probabilities change over time (non-stationary bandit — use sliding window or discount).",
@@ -1478,7 +1506,7 @@ register(ModelRecord(
     check_yourself=[
         {"q": "Why does UCB1 achieve sublinear regret while ε-greedy does not?",
          "a": "UCB1's exploration bonus decreases as arms are sampled, so exploration is systematic. ε-greedy always explores at rate ε, accumulating linear regret over time."},
-        {"q": "What is 'regret'?", "a": "The total reward foregone by not always pulling the optimal arm. Regret = T × μ* − total reward."},
+        {"q": "What is 'regret'?", "a": "The reward forgone by not always pulling the best arm. The chart shows expected regret: T × μ* minus the sum of the true means of the arms actually chosen, so luck in the rewards themselves does not affect it."},
         {"q": "What cognitive processes does the bandit model?", "a": "Exploration-exploitation tradeoffs in foraging, curiosity, and decision making. High ε corresponds to impulsivity; near-zero ε to fixed habits."},
     ],
     expert=(

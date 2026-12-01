@@ -184,6 +184,12 @@ def run_bandit(
 ) -> dict:
     """ε-greedy AND UCB1 bandit, run in parallel for comparison.
 
+    Both strategies first pull each arm once, in order (warm-up).  After that,
+    ε-greedy picks a uniformly random arm with probability epsilon and the
+    arm with the highest running mean otherwise; UCB1 adds its exploration bonus.
+    Regret is cumulative expected regret: on each trial it adds the gap between
+    the best arm's mean and the chosen arm's mean (not the realised reward).
+
     Returns
     -------
     dict: trials, regret_eps, regret_ucb, Q_eps, Q_ucb, arm_counts_eps, arm_counts_ucb
@@ -210,8 +216,11 @@ def run_bandit(
 
     for t in range(n_trials):
         # ε-greedy
-        if rng.random() < epsilon or N_eps.min() == 0:
-            a_eps = rng.integers(n_arms)
+        # Warm-up: pull each arm once, in order; then epsilon-greedy.
+        if t < n_arms:
+            a_eps = t
+        elif rng.random() < epsilon:
+            a_eps = int(rng.integers(n_arms))
         else:
             a_eps = int(np.argmax(Q_eps))
         r_eps = int(rng.random() < true_means[a_eps])

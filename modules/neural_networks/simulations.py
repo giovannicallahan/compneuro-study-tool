@@ -92,6 +92,12 @@ def run_mlp_xor(
 
     Architecture: 2 → hidden_size → 1 (sigmoid activations everywhere)
 
+    Full-batch gradient descent on the training loss
+        L_train = 1/2 * sum_i (y_i - yhat_i)^2      (half the summed squared error)
+    whose output-layer error signal is (yhat - y) * f'(z).  The recorded
+    loss_history is the mean squared error (1/N) sum_i (y_i - yhat_i)^2, which
+    is the same loss scaled by 2/N (N = 4), so both fall together.
+
     Returns
     -------
     dict with keys:
@@ -121,11 +127,11 @@ def run_mlp_xor(
         z2 = a1 @ W2 + b2
         a2 = _sigmoid(z2)
 
-        # Loss (MSE)
+        # Recorded loss: mean squared error (training minimises 1/2 * summed squared error)
         loss = np.mean((a2 - y) ** 2)
         loss_history.append(float(loss))
 
-        # Backward
+        # Backward: gradient of 1/2 * sum (yhat - y)^2
         d2 = (a2 - y) * a2 * (1 - a2)
         dW2 = a1.T @ d2
         db2 = d2.sum(axis=0, keepdims=True)
@@ -147,7 +153,8 @@ def run_mlp_xor(
 
     return {
         "loss_history": np.array(loss_history),
-        "final_loss": float(loss_history[-1]) if loss_history else 1.0,
+        # Mean squared error of the same final predictions used for accuracy.
+        "final_loss": float(np.mean((preds - y.flatten()) ** 2)),
         "final_accuracy": accuracy,
         "predictions": preds,
     }
