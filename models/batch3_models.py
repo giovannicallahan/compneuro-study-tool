@@ -105,8 +105,8 @@ def _lba_sim(params):
     y_cor = np.concatenate(([0.0, 0.0], gc[idx]))
     y_err = np.concatenate(([0.0, 0.0], ge[idx]))
     traces = [
-        {"name": f"Correct responses (area {pc:.3f})", "x": x, "y": y_cor},
-        {"name": f"Error responses (area {pe:.3f})", "x": x, "y": y_err},
+        {"name": f"Correct responses (probability {pc:.3f} within 5 s)", "x": x, "y": y_cor},
+        {"name": f"Error responses (probability {pe:.3f} within 5 s)", "x": x, "y": y_err},
     ]
 
     resp = pc + pe
@@ -203,9 +203,13 @@ register(ModelRecord(
             "b", "b", "Threshold", 1.0, 3.0, 1.5, 0.05, "",
             "How far the counters must travel to give a response. A high threshold means a "
             "cautious decision maker.",
-            "Both curves move right and spread out. When Correct drift rate is above Error drift "
+            "Counters have further to travel, so mean RTs rise and the bulk of both curves moves "
+            "right and usually spreads out; when many slow trials hit the 5 s limit, the observed "
+            "spread of error RTs can narrow instead. When Correct drift rate is above Error drift "
             "rate, accuracy rises.",
-            "Both curves move left and get narrower. When Correct drift rate is above Error drift "
+            "Counters have less far to travel, so mean RTs fall and the bulk of both curves moves "
+            "left; the curves usually get narrower, though when fewer slow trials hit the 5 s "
+            "limit the observed spread can grow. When Correct drift rate is above Error drift "
             "rate, accuracy falls.",
         ),
         ParamSpec(
@@ -221,10 +225,12 @@ register(ModelRecord(
             "t0", "t_0", "Non-decision time", 0.1, 0.6, 0.3, 0.01, "s",
             "Time spent on things other than deciding: seeing the stimulus and making the "
             "movement. It is added to every trial.",
-            "Both curves slide right by the same amount without changing shape. Accuracy does not "
-            "change.",
-            "Both curves slide left by the same amount without changing shape. Accuracy does not "
-            "change.",
+            "Both curves slide right by the same amount. The 5 s limit applies to the total RT, "
+            "so slightly more slow trials are cut off; this can trim the right tail and change "
+            "accuracy a little (usually not visibly).",
+            "Both curves slide left by the same amount. The 5 s limit applies to the total RT, "
+            "so slightly fewer slow trials are cut off; this can lengthen the right tail and "
+            "change accuracy a little (usually not visibly).",
         ),
     ],
     simulate=_lba_sim,
@@ -306,10 +312,10 @@ register(ModelRecord(
         "functions of the other counters.\n\n"
         "**Numerics on this page.**  The curves are the analytic defective densities, integrated "
         "on an 8000-point grid up to a 5 s deadline for accuracy and mean RT. The caption also "
-        "reports a seeded simulation of 20,000 trials of the same race. On a grid over the "
-        "slider ranges, simulated accuracy is within 0.6 percentage points of the formula, and "
-        "mean RTs agree within sampling error whenever there are more than a few hundred "
-        "responses of that kind.\n\n"
+        "reports a seeded simulation of 20,000 trials of the same race. The simulation has its "
+        "own sampling error, so it differs from the formula by small amounts; on a grid over "
+        "the slider ranges the differences were consistent with sampling error, and mean RTs "
+        "of a response type are only reliable when there are a few hundred such responses.\n\n"
         "**Fitting and parameter recovery.**  Fit by maximum likelihood with the defective "
         "densities, one per response (Donkin et al., 2009), or with hierarchical Bayesian "
         "methods. One parameter must be fixed to set the scale: here the drift SD s, elsewhere "
@@ -353,9 +359,11 @@ register(ModelRecord(
         "read_chart": (
             "The x axis is response time in milliseconds. The two curves are the exact response "
             "time densities for correct and error responses. They are defective: each is scaled "
-            "so that its area equals the probability of that response (the areas are in the "
-            "legend). Height is the share of all trials per 10 ms. Nothing happens before the "
-            "non-decision time. The caption compares the formula with a seeded simulation."
+            "so that its area up to the 5 s limit equals the probability of that response (given "
+            "in the legend). The plot stops where 99.5% of responses have happened, so the "
+            "visible area is slightly smaller. Height is the share of all trials per 10 ms. "
+            "Nothing happens before the non-decision time. The caption compares the formula "
+            "with a seeded simulation."
         ),
         "try_this": [
             "Click Fast errors (start range reaches threshold), then Slow errors (high threshold, "
@@ -468,8 +476,10 @@ register(ModelRecord(
             "sd", "σ", "Memory SD", 5.0, 90.0, 20.0, 1.0, "deg",
             "How widely memory-based responses scatter around the true colour: the circular "
             "standard deviation of the von Mises distribution, in degrees. Small means precise.",
-            "The central hump gets wider and lower; the guessing floor does not change.",
-            "The central hump gets narrower and taller; the guessing floor does not change.",
+            "The central hump gets wider and lower; the guessing floor does not change. At a "
+            "guess rate of 1 the curve is flat and this slider has no visible effect.",
+            "The central hump gets narrower and taller; the guessing floor does not change. At a "
+            "guess rate of 1 the curve is flat and this slider has no visible effect.",
         ),
     ],
     simulate=_wm_sim,
@@ -645,17 +655,34 @@ def _iz_run(I: float, a: float, b: float, c: float, d: float, dt: float = _IZ_DT
     return np.array(spikes), vs
 
 
+_IZ_SPLIT = 3.0   # short and long gaps must differ by at least this factor
+
+
 def _iz_groups(spikes):
-    """Group spikes whose gap is under one third of the longest gap in the train."""
+    """Split the gaps between spikes into short and long ones, if there is a clear split.
+
+    The gaps are sorted and the largest ratio between neighbouring sorted gaps is found.
+    Only if that ratio is at least _IZ_SPLIT are the gaps below it called short; otherwise
+    no gap is short (a smooth range of gaps, as in adaptation, is not a burst). Spikes
+    joined by short gaps form a group.
+    """
     isi = np.diff(spikes)
-    short = isi < isi.max() / 3.0
+    srt = np.sort(isi)
+    short = np.zeros(isi.size, dtype=bool)
+    ratio = 1.0
+    if isi.size >= 2:
+        ratios = srt[1:] / srt[:-1]
+        j = int(np.argmax(ratios))
+        ratio = float(ratios[j])
+        if ratio >= _IZ_SPLIT:
+            short = isi <= srt[j]
     groups = [1]
     for sh in short:
         if sh:
             groups[-1] += 1
         else:
             groups.append(1)
-    return isi, short, groups
+    return isi, short, groups, ratio
 
 
 def _iz_sim(params):
@@ -684,31 +711,36 @@ def _iz_sim(params):
     elif k < 3:
         caption += "That is too few spikes to tell single spikes from bursts."
     else:
-        isi, short, groups = _iz_groups(s)
+        isi, short, groups, ratio = _iz_groups(s)
         multi = [gs for gs in groups if gs >= 2]
         if not multi:
             caption += (
-                f"Spikes come singly: the gaps between them range from {isi.min():.1f} to "
-                f"{isi.max():.1f} ms."
-            )
-        elif len(multi) >= 2:
-            caption += (
-                f"Spikes come in repeated bursts: {len(multi)} bursts of {min(multi)} to "
-                f"{max(multi)} spikes, with gaps of {isi[short].min():.1f} to "
-                f"{isi[short].max():.1f} ms inside a burst and {isi[~short].min():.1f} to "
-                f"{isi[~short].max():.1f} ms between bursts."
-            )
-        elif groups[0] >= 2:
-            caption += (
-                f"The first {groups[0]} spikes come as a burst (gaps under "
-                f"{isi[short].max() + 0.05:.1f} ms), then spikes come singly, "
-                f"{isi[~short].min():.1f} to {isi[~short].max():.1f} ms apart."
+                f"The gaps between spikes run from {isi.min():.1f} to {isi.max():.1f} ms "
+                f"(first gap {isi[0]:.1f} ms, last {isi[-1]:.1f} ms) with no clear split into "
+                f"short and long gaps, so no bursts are detected: spikes come singly."
             )
         else:
-            caption += (
-                f"Most spikes come singly, but one group of {multi[0]} spikes comes as a burst "
-                f"(gaps under {isi[short].max() + 0.05:.1f} ms)."
+            split = (
+                f"The gaps between spikes split clearly into short ones ({isi[short].min():.1f} "
+                f"to {isi[short].max():.1f} ms) and long ones ({isi[~short].min():.1f} to "
+                f"{isi[~short].max():.1f} ms); the shortest long gap is {ratio:.1f} times the "
+                f"longest short one. "
             )
+            if len(multi) >= 2:
+                caption += split + (
+                    f"Spikes joined by short gaps form {len(multi)} bursts of {min(multi)} to "
+                    f"{max(multi)} spikes: the neuron fires in repeated bursts."
+                )
+            elif groups[0] >= 2:
+                caption += split + (
+                    f"Only the first {groups[0]} spikes are joined by short gaps: one burst at "
+                    f"the start, then single spikes."
+                )
+            else:
+                caption += split + (
+                    f"One group of {multi[0]} spikes is joined by short gaps; the other spikes "
+                    f"come singly."
+                )
     return {"x": x, "y": y, "traces": traces, "caption": caption}
 
 
@@ -746,10 +778,12 @@ register(ModelRecord(
             "a", "a", "Recovery speed (a)", 0.01, 0.2, 0.02, 0.01, "per ms",
             "How fast the recovery variable u relaxes back after each spike. Small a means slow "
             "recovery, so the effect of each spike lasts longer.",
-            "u recovers faster after each spike, so the next spike usually comes sooner and there "
-            "are more spikes.",
-            "u recovers more slowly after each spike, so the next spike usually comes later and "
-            "there are fewer spikes.",
+            "u approaches b times v faster. Its effect on firing depends on the other settings: "
+            "with the defaults the spike count rises, but at some settings (for example with c "
+            "high and d at 0) a larger a can silence a neuron that fired fast.",
+            "u approaches b times v more slowly. Its effect on firing depends on the other "
+            "settings: with the defaults the spike count falls, but at some settings a smaller a "
+            "can turn a silent neuron into a fast-firing one.",
         ),
         ParamSpec(
             "b", "b", "Recovery sensitivity (b)", 0.1, 0.25, 0.2, 0.01, "",
@@ -763,7 +797,7 @@ register(ModelRecord(
             "c", "c", "Reset voltage (c)", -70.0, -45.0, -65.0, 1.0, "mV",
             "The voltage v jumps back to right after a spike.",
             "v restarts closer to the firing level after each spike, so spikes usually come "
-            "sooner; near the top of the range they often group into bursts (unless d is 0).",
+            "sooner; near the top of the range, with d above 0, they often group into bursts.",
             "v restarts further below the firing level after each spike, so spikes usually come "
             "later, and repeated bursts tend to give way to single spikes.",
         ),
@@ -771,10 +805,10 @@ register(ModelRecord(
             "d", "d", "Recovery jump (d)", 0.0, 10.0, 8.0, 0.5, "",
             "How much the recovery variable u jumps up at every spike. A large jump holds the "
             "neuron back for longer (adaptation).",
-            "Each spike holds the neuron back more, so the number of spikes stays the same or "
-            "falls.",
-            "Each spike holds the neuron back less, so the number of spikes stays the same or "
-            "rises.",
+            "Each spike holds the neuron back more, so the spike count usually falls; at some "
+            "settings it can rise slightly instead.",
+            "Each spike holds the neuron back less, so the spike count usually rises; at some "
+            "settings it can fall slightly instead.",
         ),
     ],
     simulate=_iz_sim,
@@ -818,8 +852,9 @@ register(ModelRecord(
     check_yourself=[
         {
             "q": "Starting from Regular spiking, what happens when you lower Recovery jump (d) from 8 to 2?",
-            "a": "The spike count rises from 11 to 26, and the first 3 spikes come as a quick "
-                 "burst. Each spike now holds the neuron back less, so it can fire again sooner.",
+            "a": "The spike count rises from 11 to 26. Each spike now holds the neuron back "
+                 "less, so it fires again sooner; the gaps still lengthen from 3.8 to about 19 ms "
+                 "as u builds up (adaptation), with no clear burst.",
         },
         {
             "q": "Regular spiking gives 11 spikes in the 450 ms with current on. What is the rate?",
@@ -842,8 +877,10 @@ register(ModelRecord(
         "**Numerics on this page.**  Euler integration with a 0.05 ms step over 500 ms. Spike "
         "counts and burst patterns for all three presets are the same with a 0.025 ms step, and "
         "gaps between spikes differ by under 0.2 ms. Much larger steps, as in some published "
-        "code, can shift spike times. Bursts are detected, not assumed: spikes are grouped when the gap "
-        "between them is under one third of the longest gap in the train.\n\n"
+        "code, can shift spike times. Bursts are detected, not assumed: the gaps between spikes are sorted, and "
+        "a burst is reported only if they split into short and long gaps, with the shortest long "
+        "gap at least 3 times the longest short one. A smooth lengthening of gaps (adaptation) "
+        "is therefore not called a burst.\n\n"
         "**Fitting.**  The four parameters are usually chosen to match the firing pattern of a "
         "cell type, or fitted to recorded voltage traces or spike times by minimising a spike "
         "timing distance. Different combinations can give the same pattern, so a, b, c and d are "
@@ -892,7 +929,8 @@ register(ModelRecord(
             "Click Regular spiking and drag Injected current down to 4, then to 2. At 4 there are "
             "only 4 spikes, about 140 ms apart; at 2 there are none.",
             "Click Regular spiking and drag Recovery jump (d) from 8 down to 2. The count rises "
-            "from 11 to 26 and the first 3 spikes come as a burst.",
+            "from 11 to 26, and the gaps lengthen from 3.8 to about 19 ms: adaptation, not "
+            "bursts.",
         ],
         "in_a_study": (
             "Record a neuron's response to a few current steps of different sizes and note the "
@@ -1057,10 +1095,13 @@ register(ModelRecord(
             "k", "k", "Leak", 0.0, 3.0, 1.0, 0.1, "per s",
             "How fast each unit loses activation on its own. With leak, evidence from long ago "
             "counts for less than recent evidence.",
-            "Decisions get slower. As long as most trials still finish, accuracy usually rises, "
-            "because the slower race averages over more evidence. With high leak some trials "
-            "never reach threshold.",
-            "Decisions get faster. Accuracy usually falls a little, because the race is shorter.",
+            "Activations build up more slowly, so decisions usually take longer and with high "
+            "leak some trials never reach threshold. As long as most trials still finish, "
+            "accuracy usually rises, because the slower race averages over more evidence. The "
+            "mean covers only finished trials, so it can fall when slow trials stop finishing.",
+            "Activations build up faster, so decisions usually come sooner and accuracy usually "
+            "falls a little. The mean covers only finished trials, so it can rise when more slow "
+            "trials now finish within 5 s.",
         ),
         ParamSpec(
             "beta", "β", "Inhibition", 0.0, 3.0, 1.0, 0.1, "per s",
@@ -1077,9 +1118,16 @@ register(ModelRecord(
             "z", "z", "Threshold", 0.2, 1.0, 0.5, 0.05, "",
             "The activation a unit must reach for its answer to be chosen. A high threshold "
             "means a cautious decision maker.",
-            "Decisions get slower and more accurate. If the threshold is above what the units "
-            "can reach, more trials run out of time.",
-            "Decisions get faster and less accurate, and fewer trials run out of time.",
+            "The simulated activations do not depend on the threshold, so on each trial a higher "
+            "threshold is reached no earlier, and more trials run out of time. Usually mean "
+            "decision time and accuracy both rise. The reported numbers cover only finished "
+            "trials, so the mean can fall when many trials stop finishing, and accuracy can dip "
+            "slightly when the inputs are almost equal.",
+            "The simulated activations do not depend on the threshold, so on each trial a lower "
+            "threshold is reached no later, and fewer trials run out of time. Usually mean "
+            "decision time and accuracy both fall. The reported numbers cover only finished "
+            "trials, so the mean can rise when more slow trials now finish, and accuracy can "
+            "rise slightly when the inputs are almost equal.",
         ),
     ],
     simulate=_lca_sim,
@@ -1162,7 +1210,9 @@ register(ModelRecord(
         "**Numerics on this page.**  4000 trials, Euler-Maruyama steps of 10 ms, noise SD 0.3, "
         "average input 1, a 5 s limit, and a fixed seed. Each trial gets the same noise "
         "whatever the slider settings, so changes in the chart come from the parameters, not "
-        "from new random numbers. Accuracy has a sampling SD of under one percentage point.\n\n"
+        "from new random numbers. The sampling SD of accuracy is about sqrt(p(1 - p) / n), where n "
+        "is the number of finished trials: under 0.8 percentage points when all 4000 finish, "
+        "but much larger when few trials finish.\n\n"
         "**Fitting and parameter recovery.**  There is no closed-form likelihood, so the model "
         "is fitted by simulation: matching RT quantiles of correct and error responses, or "
         "with approximate likelihood methods. In two-choice tasks with constant evidence, the "
@@ -1203,7 +1253,9 @@ register(ModelRecord(
             "decision time in milliseconds (no non-decision time is added). The two lines are "
             "histograms of 4000 simulated trials, one for trials won by unit 1 (correct) and one "
             "for unit 2 (errors). Height is the share of all trials per 10 ms, so the area under "
-            "each line is that answer's share of trials."
+            "each line is that answer's share of trials, apart from the slowest 0.5% of finished "
+            "trials, which lie beyond the right edge. The caption's numbers use every finished "
+            "trial."
         ),
         "try_this": [
             "Click Balanced (leak = inhibition), then Leak stronger than inhibition, then "
