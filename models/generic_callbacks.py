@@ -31,6 +31,8 @@ _prev_slider_values: dict[str, float | None] = {}
 
 
 def register(app) -> None:
+    from models import surface_view
+    surface_view.register(app)
     for record in all_records():
         _make_figure_callback(app, record)
         _make_display_callbacks(app, record)

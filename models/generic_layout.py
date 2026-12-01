@@ -95,6 +95,7 @@ def render_model_page(model_id: str) -> html.Div:
         html.Hr(style={"borderColor": "var(--border)"}),
         _figure_section(record),
         html.Hr(style={"borderColor": "var(--border)"}),
+        *_surface_section(record),
         *_guide_section(record),
         _equation_section(record),
         html.Hr(style={"borderColor": "var(--border)"}),
@@ -148,6 +149,11 @@ def _header(r: ModelRecord) -> html.Div:
             ),
         ], className="mt-2"),
     ], className="mb-3")
+
+
+def _surface_section(r: ModelRecord) -> list:
+    from models.surface_view import surface_section
+    return surface_section(r)
 
 
 def _guide_section(r: ModelRecord) -> list:
