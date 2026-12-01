@@ -228,7 +228,7 @@ register(ModelRecord(
     assumptions=[
         "Signal and noise evidence are normally distributed with equal variance.",
         "d' is proportional to signal strength.",
-        "No response bias between the two intervals (this is guaranteed in 2-AFC).",
+        "The observer is unbiased between the two intervals; the formula assumes no interval preference.",
     ],
     when_not_to_use=[
         "When the equal-variance Gaussian assumption is violated (e.g., unequal ROC slopes).",
@@ -237,8 +237,8 @@ register(ModelRecord(
     ],
     check_yourself=[
         {
-            "q": "Why does bias cancel out in a two-alternative forced-choice (2-AFC) task?",
-            "a": "Because the observer must choose one of the two intervals regardless; any tendency to prefer a particular interval equally affects both options and drops out of the accuracy calculation.",
+            "q": "What does the 2-AFC formula assume about interval bias?",
+            "a": "It assumes an unbiased observer — equal preference for the two intervals. Interval bias is possible in practice but is not modelled here; use a bias-corrected version if needed.",
         },
         {
             "q": "If s = 1 and signal strength x = 2, what is d'?",
@@ -758,7 +758,7 @@ register(ModelRecord(
                   "Value if received immediately.",
                   "The curve scales up — all delayed values are larger."),
         ParamSpec("k", "k", "Discount rate", 0.001, 2, 0.05, 0.001, "",
-                  "Proportional loss of value per unit delay.",
+                  "Continuous discount rate; the fraction lost per unit delay is 1 − e^(−k) ≈ k for small k.",
                   "Value falls faster — a constant-rate steepening."),
     ],
     simulate=_xy_simulate(
@@ -858,10 +858,10 @@ register(ModelRecord(
     params=[
         ParamSpec("alpha", "α", "Gain curvature", 0.1, 1.0, 0.88, 0.02, "",
                   "Diminishing sensitivity for gains; near 1 = almost linear, near 0 = very concave.",
-                  "Gains feel increasingly similar to each other — the curve over gains flattens."),
+                  "The gain curve becomes more linear — large gains feel more different from small ones."),
         ParamSpec("beta", "β", "Loss curvature", 0.1, 1.0, 0.88, 0.02, "",
                   "Diminishing sensitivity for losses; same interpretation as α but for the loss side.",
-                  "Losses feel increasingly similar to each other — the curve over losses flattens."),
+                  "The loss curve becomes more linear — large losses feel more different from small ones."),
         ParamSpec("lam", "λ", "Loss aversion", 1.0, 5.0, 2.25, 0.05, "",
                   "How much more a loss of a given size hurts compared with an equal gain feeling good.",
                   "Losses hurt more — the kink at zero deepens and the curve steepens on the loss side."),
@@ -883,7 +883,7 @@ register(ModelRecord(
         ),
         EquationStep(
             r'v(x) = -\lambda \cdot (-x)^\beta \quad (x < 0)',
-            'For losses: mirror power function scaled by λ. λ > 1 means losses loom larger than equal gains.',
+            'For losses: mirror power function scaled by λ. When α = β, λ > 1 means losses loom larger than equal gains; when α ≠ β the curvatures also differ.',
         ),
         EquationStep(
             r'\lambda \approx 2.25,\; \alpha \approx \beta \approx 0.88',
@@ -903,11 +903,11 @@ register(ModelRecord(
     check_yourself=[
         {
             "q": "With α = β = 0.88 and λ = 2.25, what is the value of winning £100?",
-            "a": "v(100) = 100^0.88 ≈ 68.4 value units.",
+            "a": "v(100) = 100^0.88 ≈ 57.5 value units.",
         },
         {
             "q": "What is the value of losing £100?",
-            "a": "v(−100) = −2.25 × 100^0.88 ≈ −153.9 value units. The loss is worth more than twice the gain.",
+            "a": "v(−100) = −2.25 × 100^0.88 ≈ −129.5 value units. The loss is worth more than twice the gain.",
         },
         {
             "q": "What would λ = 1 and α = β = 1 produce?",
@@ -1553,7 +1553,7 @@ register(ModelRecord(
         },
         {
             "q": "At t = 1 day (1440 min), what are savings approximately?",
-            "a": "log₁₀(1440) ≈ 3.158; 3.158^1.25 ≈ 4.26; b = 100 × 1.84 / (4.26 + 1.84) ≈ 30%.",
+            "a": "log₁₀(1440) ≈ 3.158; 3.158^1.25 ≈ 4.21; b = 100 × 1.84 / (4.21 + 1.84) ≈ 30.4%.",
         },
         {
             "q": "What does a savings score of 0% mean?",
@@ -1780,7 +1780,7 @@ register(ModelRecord(
         },
         {
             "q": "How does this model relate to signal detection theory?",
-            "a": "With large A, 2Akx ≈ d' (the sensitivity measure in SDT). The DDM is a process model — it explains *how* d' arises from evidence accumulation.",
+            "a": "2Akx is the log-odds of a correct response, not d'. However, in the equal-variance SDT framework the two are closely related: 2Akx corresponds to the log-odds form of the psychometric function.",
         },
     ],
     expert=(
