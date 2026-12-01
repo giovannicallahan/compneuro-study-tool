@@ -245,3 +245,12 @@ Fix these, one commit per group, pytest green after each. Check the arithmetic y
 24. Light mode contrast: home "Open" buttons and success/warning badges are below 4.5:1; drawer close button is white on white. Use theme variables.
 25. Charts at 375 px: put legends below the plot; add aria-live="polite" to the captions; use dbc.Button(href=...) instead of a button inside a link.
 (Not a bug: returning a bare no_update from a multi-output callback is allowed in Dash.)
+
+## Hand-off (2026-11-30, after the review-fix chat)
+
+Done and committed: items 1-15, 18, 19. Still open: 16, 17, 20-25, plus two found in my browser check of the new home page:
+26. Home search: results are added ABOVE the full list instead of replacing it; while any filter is active show only the matches (and "No models match" when empty).
+27. Home search only fires on Enter (debounce=True); filter as the user types.
+28. Actor-Critic: the actor learning-rate slider still changes nothing on the chart; give the simulation two actions and plot the policy probability, or remove the slider.
+
+After those: an in-depth "How to use this model" guide per model (what it is for, how to read the chart, a worked example, when to pick it in a study), 3D views where they add understanding, `down_effect` for every parameter, then new models in batches of 4.
