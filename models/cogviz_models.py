@@ -538,8 +538,8 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _softmax_eval, -10, 10,
         caption_fn=lambda p, ys: (
-            f"When both options have the same value the probability of choosing either is "
-            f"{_softmax_eval(p['b'], p)*100:.0f}%; at a value advantage of 5 it rises to "
+            f"At the indifference point (value difference = {p['b']:.1f}) each option "
+            f"is equally likely; 5 units above it P(choose A) = "
             f"{_softmax_eval(p['b']+5, p)*100:.0f}%."
         ),
     ),
@@ -1494,6 +1494,18 @@ def _ebb_eval(x, p):
     return 100.0 * p["k"] / (math.log10(max(x, 1.0)) ** p["c"] + p["k"])
 
 
+def _ebb_sim(params):
+    """Custom simulate using a log (geomspace) time axis so the rapid initial
+    drop is visible at the left side of the chart."""
+    xs = np.geomspace(1, 44640, 300)  # 1 minute to ~31 days (44640 min)
+    ys = np.array([_ebb_eval(float(x), params) for x in xs])
+    caption = (
+        f"After one day {_ebb_eval(1440, params):.0f}% of the original learning is retained as savings; "
+        f"after one week that falls to {_ebb_eval(10080, params):.0f}%."
+    )
+    return {"x": xs, "y": ys, "caption": caption, "x_log": True}
+
+
 register(ModelRecord(
     id="ebbinghaus_savings",
     name="Ebbinghaus Savings Function",
@@ -1518,14 +1530,8 @@ register(ModelRecord(
                   "Ebbinghaus's fitted value was 1.25.",
                   "Forgetting is faster — the curve drops more steeply."),
     ],
-    simulate=_xy_simulate(
-        _ebb_eval, 1, 44640,
-        caption_fn=lambda p, ys: (
-            f"After one day {_ebb_eval(1440, p):.0f}% of the original learning is retained as savings; "
-            f"after one week that falls to {_ebb_eval(10080, p):.0f}%."
-        ),
-    ),
-    x_label="Minutes since learning",
+    simulate=_ebb_sim,
+    x_label="Minutes since learning (log scale)",
     y_label="Savings (%)",
     equation_steps=[
         EquationStep(

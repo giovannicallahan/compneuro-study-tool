@@ -182,8 +182,20 @@ def _rl_sim_ac(params):
     from modules.reinforcement_learning.simulations import run_actor_critic
     result = run_actor_critic(alpha_v=params["alpha_v"], alpha_pi=params["alpha_pi"],
                                gamma=params["gamma"])
-    return {"x": result["episodes"], "y": result["td_errors"],
-            "caption": "Mean TD error per episode falls toward zero as the value function converges to the true expected return."}
+    policy = result["policy_history"]
+    final_p = float(policy[-1]) if len(policy) > 0 else 0.5
+    traces = [
+        {"x": result["episodes"].tolist(), "y": policy.tolist(),
+         "name": "P(move right | state 0)"},
+    ]
+    return {
+        "x": result["episodes"], "y": policy,
+        "traces": traces,
+        "caption": (
+            f"P(correct action) in state 0 rises from ~50% to {final_p*100:.0f}% "
+            f"over {len(result['episodes'])} episodes as the actor learns from TD errors."
+        ),
+    }
 
 
 def _rl_sim_bandit(params):
@@ -1026,8 +1038,10 @@ register(ModelRecord(
     ],
     expert=(
         "**Free energy.**  Friston (2010) generalises predictive coding to arbitrary non-linear "
-        "generative models using variational inference: F = KL[Q(z|x) || P(z)] − log P(x|z), "
-        "where Q is the brain's approximate posterior and P is the generative model. "
+        "generative models using variational inference: "
+        "F = KL[Q(z|x) || P(z)] − E_Q[log P(x|z)], "
+        "where the second term is the expected log-likelihood (accuracy) under the approximate posterior Q, "
+        "and Q is the brain's approximate posterior. "
         "Minimising F over model parameters and representations unifies perception, action, and learning.\n\n"
         "**Precision weighting.**  Attention in predictive coding is modelled as precision weighting "
         "of prediction errors: multiplying e by an estimated precision (1/σ²) before updating. "
@@ -1226,8 +1240,8 @@ register(ModelRecord(
             "Update: add α × TD error to the current state's value.",
         ),
         EquationStep(
-            r'V^*(s) = \gamma^{T-s} \quad \text{(analytic for chain)}',
-            'True value for the deterministic chain: γ^(steps to goal). Convergence checks match this.',
+            r'V^*(s) = \gamma^{T-1-s} \quad \text{(analytic for chain)}',
+            'True value for the deterministic 5-state chain: T = 4 is the index of the goal state and s is the current state. The reward of 1 arrives on the step into the goal, so the state next to the goal (s = 3) is worth 1 and each state further back is worth γ times the next: γ^(T−1−s).',
         ),
     ],
     assumptions=[
@@ -1295,7 +1309,7 @@ register(ModelRecord(
     ],
     simulate=_rl_sim_ac,
     x_label="Episode",
-    y_label="Mean TD error",
+    y_label="P(correct action | state 0)",
     equation_steps=[
         EquationStep(
             r'\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)',
@@ -1306,12 +1320,12 @@ register(ModelRecord(
             'Critic update.',
         ),
         EquationStep(
-            r'\theta(s_t, a_t) \leftarrow \theta(s_t, a_t) + \alpha_\pi \delta_t',
-            'Actor update: reinforce actions that led to positive TD errors.',
+            r'\pi(a | s) = \text{softmax}(\theta(s, \cdot))',
+            'Policy: softmax over action preferences θ. The chart shows P(move right | state 0), which starts near 0.5 and rises as the actor learns.',
         ),
         EquationStep(
-            r'\pi(a | s) = \text{softmax}(\theta(s, \cdot))',
-            'Policy: softmax over action preferences θ.',
+            r'\theta(s_t, a_t) \leftarrow \theta(s_t, a_t) + \alpha_\pi \delta_t',
+            'Actor update: preference for the chosen action rises when the outcome beat expectations (δ > 0) and falls when it disappointed (δ < 0). A larger α_π speeds this up.',
         ),
     ],
     assumptions=["Tabular representations.", "Deterministic environment (chain)."],

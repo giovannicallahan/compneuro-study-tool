@@ -254,3 +254,14 @@ Done and committed: items 1-15, 18, 19. Still open: 16, 17, 20-25, plus two foun
 28. Actor-Critic: the actor learning-rate slider still changes nothing on the chart; give the simulation two actions and plot the policy probability, or remove the slider.
 
 After those: an in-depth "How to use this model" guide per model (what it is for, how to read the chart, a worked example, when to pick it in a study), 3D views where they add understanding, `down_effect` for every parameter, then new models in batches of 4.
+
+## State after Bob's budget ran out (2026-11-30, late)
+
+Bob hit "Budget Exceeded" (180 Bobcoins, renews Dec 8) mid-task. His uncommitted edits were checked and committed by the reviewer (Claude), with three corrections:
+- Theme switch: Bob's store<->switch sync was a dependency cycle and referenced a missing id. Now each sidebar copy is rendered with the stored theme and one pattern-matching callback (`{"type": "theme-toggle", "loc": ALL}`) writes the store.
+- TD(0) chain value: V*(s) = gamma^(T-1-s) (checked against the simulation: 0.729, 0.81, 0.9, 1.0).
+- Ebbinghaus: simulate() returns `"x_log": True` and the figure callback sets a log x axis (the label said log but the axis was linear).
+
+Done: items 1-21, 23, 26-28, most of 24. Browser-checked: search/filters, theme and level persistence, mobile drawer, 700 px nav, actor-critic policy chart, Ebbinghaus log axis.
+Still open: 22 (equation steps simplest-first, plain definitions, dead "Particle Filter" link), 25 (legends below charts at 375 px, button-in-link), badge contrast in 24.
+Then: per-model "How to use this model" guide, 3D views, `down_effect` for every parameter, new models in batches of 4, hosting and the CogViz link.

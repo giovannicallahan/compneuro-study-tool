@@ -95,6 +95,9 @@ def _make_figure_callback(app, record) -> None:
         apply_theme(fig, theme, height=340,
                     xaxis_title=_record.x_label,
                     yaxis_title=_record.y_label)
+        if data.get("x_log"):
+            # A simulate() may ask for a logarithmic x axis (e.g. Ebbinghaus).
+            fig.update_xaxes(type="log")
 
         return fig, data.get("caption", "")
 

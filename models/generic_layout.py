@@ -243,6 +243,7 @@ def _figure_section(r: ModelRecord) -> html.Div:
                     id=f"model-fig-caption-{r.id}",
                     style={"fontSize": "0.8rem", "color": "var(--muted)",
                            "marginTop": "0.3rem"},
+                    **{"aria-live": "polite"},
                 ),
             ], md=8),
         ]),

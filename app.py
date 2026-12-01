@@ -4,7 +4,7 @@ import os
 
 import dash
 import dash_bootstrap_components as dbc
-from dash import Input, Output, State, ctx, dcc, html, no_update
+from dash import ALL, Input, Output, State, ctx, dcc, html, no_update
 
 import config
 
@@ -29,6 +29,7 @@ app.layout = dbc.Container(
     children=[
         dcc.Location(id="url", refresh=False),
         dcc.Store(id="theme-store", storage_type="local", data="dark"),
+        dcc.Store(id="level-store", storage_type="local", data="beginner"),
         # Dummy sink for the theme clientside callback (Store.modified_timestamp is read-only)
         html.Div(id="theme-sink", style={"display": "none"}),
         # Mobile top-nav (hidden on ≥576 px via CSS)
@@ -111,12 +112,13 @@ app.clientside_callback(
     Output("page-content", "children"),
     Output("sidebar-col", "children"),
     Input("url", "pathname"),
+    State("theme-store", "data"),
 )
-def render_page(pathname):
+def render_page(pathname, theme):
     from components.sidebar import make_sidebar
 
     path = pathname or "/"
-    sidebar = make_sidebar(path)
+    sidebar = make_sidebar(path, is_light=(theme == "light"))  # desktop copy
 
     # Generic model page  /model/<id>
     if path.startswith("/model/"):
@@ -128,15 +130,20 @@ def render_page(pathname):
 
 
 # ---------------------------------------------------------------------------
-# Theme toggle: Switch value → store
+# Theme toggle: Switch value → store (desktop and mobile copies)
 # ---------------------------------------------------------------------------
 @app.callback(
     Output("theme-store", "data"),
-    Input("theme-toggle", "value"),
+    Input({"type": "theme-toggle", "loc": ALL}, "value"),
     prevent_initial_call=True,
 )
-def _update_theme(is_light):
-    return "light" if is_light else "dark"
+def _update_theme(_values):
+    # Either copy of the switch (desktop column or mobile drawer) may fire.
+    # Each copy is rendered with the stored theme, so there is no callback
+    # writing back to the switches (that would be a dependency cycle).
+    if not ctx.triggered or ctx.triggered_id is None:
+        return no_update
+    return "light" if ctx.triggered[0]["value"] else "dark"
 
 
 # ---------------------------------------------------------------------------
@@ -147,14 +154,39 @@ def _update_theme(is_light):
     Output("sidebar-offcanvas", "children"),
     Input("sidebar-open-btn", "n_clicks"),
     Input("url", "pathname"),
+    State("theme-store", "data"),
     prevent_initial_call=True,
 )
-def _open_offcanvas(n_clicks, pathname):
+def _open_offcanvas(n_clicks, pathname, theme):
     from components.sidebar import make_sidebar
     # Close the drawer on any URL change (navigation); open only on button click
     if ctx.triggered_id == "url":
         return False, no_update
-    return True, make_sidebar(pathname or "/")
+    return True, make_sidebar(pathname or "/", id_suffix="-mobile", is_light=(theme == "light"))
+
+
+
+# ---------------------------------------------------------------------------
+# Level store: persist Beginner/Advanced across page navigations
+# ---------------------------------------------------------------------------
+@app.callback(
+    Output("level-store", "data"),
+    Input("model-level-toggle", "value"),
+    prevent_initial_call=True,
+)
+def _save_level(value):
+    return value or "beginner"
+
+
+@app.callback(
+    Output("model-level-toggle", "value"),
+    Input("url", "pathname"),
+    State("level-store", "data"),
+    prevent_initial_call=False,
+)
+def _restore_level(_pathname, stored):
+    return stored or "beginner"
+
 
 
 # ---------------------------------------------------------------------------
@@ -181,8 +213,7 @@ def _make_model_card(rec, accent):
                        style={"fontSize": "0.8rem", "color": "var(--muted)"}),
                 dbc.Button("Open", size="sm", outline=True,
                            href=f"/model/{rec.id}",
-                           style={"fontSize": "0.75rem",
-                                  "borderColor": accent, "color": accent}),
+                           className="open-btn"),
             ]),
             className="module-card h-100",
             style={"borderColor": "var(--border)", "backgroundColor": "var(--surface)"},
@@ -242,7 +273,7 @@ def _home_page():
             # --- Search and filters ---
             dbc.Row([
                 dbc.Col(dbc.Input(id="home-search", placeholder="Search models…",
-                                  type="text", debounce=True,
+                                  type="text", debounce=False,
                                   style={"fontSize": "0.88rem"}), xs=12, md=5, className="mb-2"),
                 dbc.Col(dbc.Select(id="home-family-filter",
                                    options=[{"label": "All families", "value": ""}] +
@@ -257,10 +288,10 @@ def _home_page():
             ], className="mb-3 g-2 align-items-center"),
             html.Hr(style={"borderColor": "var(--border)"}),
         ], width=12)),
-        # Filtered results container
+        # Filtered results container (shown when any filter is active)
         html.Div(id="home-filtered-results"),
-        # Default family view (shown when no filter active)
-        html.Div(family_rows, id="home-family-rows"),
+        # Default family view (hidden when any filter is active)
+        html.Div(family_rows, id="home-family-rows", style={"display": "block"}),
     ])
 
 

@@ -6,8 +6,18 @@ from dash import dcc, html
 from models.registry import by_family
 
 
-def make_sidebar(active_pathname: str) -> html.Div:
-    """Build the sidebar: brand, theme toggle, model families accordion."""
+def make_sidebar(active_pathname: str, id_suffix: str = "", is_light: bool = False) -> html.Div:
+    """Build the sidebar: brand, theme toggle, model families accordion.
+
+    Parameters
+    ----------
+    id_suffix:
+        When non-empty, appended to all interactive element ids so that a
+        second (drawer) copy of the sidebar does not clash with the desktop
+        column copy.  E.g. ``id_suffix="-mobile"`` gives ``sidebar-mobile``.
+    is_light:
+        Initial state of the theme switch (read from ``theme-store`` by the caller).
+    """
 
     # ── Model browser: one accordion item per family ───────────────────────
     families = by_family()
@@ -57,8 +67,8 @@ def make_sidebar(active_pathname: str) -> html.Div:
                     html.Span("Theme", style={"fontSize": "0.72rem", "color": "var(--muted)",
                                               "marginRight": "0.5rem"}),
                     dbc.Switch(
-                        id="theme-toggle",
-                        value=False,
+                        id={"type": "theme-toggle", "loc": id_suffix or "desktop"},
+                        value=bool(is_light),
                         label="Light",
                         style={"fontSize": "0.72rem"},
                     ),
@@ -76,5 +86,5 @@ def make_sidebar(active_pathname: str) -> html.Div:
                 className="sidebar",
             ),
         ],
-        id="sidebar",
+        id=f"sidebar{id_suffix}",
     )

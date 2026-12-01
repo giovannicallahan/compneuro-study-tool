@@ -310,6 +310,17 @@ hr { border-color: var(--border) !important; }
 }
 .module-card .card-text { color: var(--muted) !important; }
 
+/* Open button uses theme-aware accent colour */
+.open-btn {
+    font-size: 0.75rem !important;
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+}
+.open-btn:hover, .open-btn:focus {
+    background-color: var(--accent) !important;
+    color: var(--surface) !important;
+}
+
 /* ── Charts ───────────────────────────────────────────────── */
 .chart-wrapper { min-height: 320px; }
 
@@ -419,6 +430,7 @@ html.theme-light #page-content { background-color: var(--bg) !important; }
 .offcanvas-sidebar .offcanvas-header { border-bottom: 1px solid var(--border); padding: 0.75rem 1rem; }
 .offcanvas-sidebar .offcanvas-title { color: var(--text); font-size: 1rem; font-weight: 700; }
 .offcanvas-sidebar .btn-close { filter: invert(1); }
+html.theme-light .offcanvas-sidebar .btn-close { filter: none; }
 
 /* Top nav bar visible only on small screens */
 .top-nav-bar {
@@ -458,6 +470,9 @@ html.theme-light #page-content { background-color: var(--bg) !important; }
 
     /* Tighter gap between sliders */
     .model-slider { margin-bottom: 0.1rem !important; }
+
+    /* Plotly legend below the chart */
+    .js-plotly-plot .legend { transform: translateY(100%); }
 }
 
 /* Search input inside sidebar */

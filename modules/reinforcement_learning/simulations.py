@@ -101,18 +101,24 @@ def run_actor_critic(
     n_states: int = 5,
     seed: int = 42,
 ) -> dict:
-    """Actor-Critic on the linear chain environment.
+    """Actor-Critic on a 2-action chain environment.
+
+    At each state the agent chooses between action 0 (move right, correct)
+    and action 1 (stay, incorrect).  The actor learns to prefer action 0
+    via TD-error-weighted policy gradient; the critic learns state values.
 
     Returns
     -------
-    dict: V_history, policy_history, reward_per_episode, td_errors
+    dict: V_history, policy_history (P(action 0) for state 0 over episodes),
+          reward_per_episode, td_errors, episodes
     """
     rng = np.random.default_rng(seed)
-    n_actions = 1  # only action is "move right" in this environment
+    n_actions = 2  # 0 = move right (correct), 1 = stay (incorrect)
     V = np.zeros(n_states)
     theta = np.zeros((n_states, n_actions))  # policy preferences
 
     V_history = []
+    policy_history = []  # P(action 0) for state 0 at end of each episode
     reward_per_episode = []
     td_errors = []
 
@@ -120,26 +126,46 @@ def run_actor_critic(
         s = 0
         total_reward = 0.0
         ep_td = []
-        while s < n_states - 1:
-            # Policy: softmax over theta (1 action → always 1.0)
-            s_next = s + 1
+        step = 0
+        while s < n_states - 1 and step < 20:
+            step += 1
+            # Softmax policy over 2 actions
+            prefs = theta[s]
+            prefs_shifted = prefs - prefs.max()
+            exp_prefs = np.exp(prefs_shifted)
+            pi = exp_prefs / exp_prefs.sum()
+            a = rng.choice(n_actions, p=pi)
+
+            if a == 0:  # move right
+                s_next = s + 1
+            else:       # stay
+                s_next = s
+
             r = 1.0 if s_next == n_states - 1 else 0.0
-            V_next = V[s_next] if s_next < n_states - 1 else 0.0
+            V_next = V[s_next] if s_next < n_states else 0.0
 
             delta = r + gamma * V_next - V[s]
             V[s] += alpha_v * delta
-            theta[s, 0] += alpha_pi * delta
+            theta[s, a] += alpha_pi * delta
             total_reward += r
             ep_td.append(delta)
             s = s_next
 
+        # Policy probability for state 0 (move-right action)
+        p0 = theta[0]
+        p0_shifted = p0 - p0.max()
+        exp_p0 = np.exp(p0_shifted)
+        pi0 = exp_p0 / exp_p0.sum()
+
         V_history.append(V.copy())
+        policy_history.append(pi0[0])
         reward_per_episode.append(total_reward)
-        td_errors.append(np.mean(ep_td))
+        td_errors.append(np.mean(ep_td) if ep_td else 0.0)
 
     return {
         "V_history": np.array(V_history),
         "V_final": V.copy(),
+        "policy_history": np.array(policy_history),
         "reward_per_episode": np.array(reward_per_episode),
         "td_errors": np.array(td_errors),
         "episodes": np.arange(n_episodes),
