@@ -95,6 +95,7 @@ def render_model_page(model_id: str) -> html.Div:
         html.Hr(style={"borderColor": "var(--border)"}),
         _figure_section(record),
         html.Hr(style={"borderColor": "var(--border)"}),
+        *_guide_section(record),
         _equation_section(record),
         html.Hr(style={"borderColor": "var(--border)"}),
         _assumptions_section(record),
@@ -147,6 +148,30 @@ def _header(r: ModelRecord) -> html.Div:
             ),
         ], className="mt-2"),
     ], className="mb-3")
+
+
+def _guide_section(r: ModelRecord) -> list:
+    """In-depth 'How to use this model' guide. Returns [] when no guide exists."""
+    g = r.guide or {}
+    if not g:
+        return []
+    blocks = [html.H5("How to use this model", className="section-label mt-0")]
+    for key, title in (("what_for", "What it is for"),
+                       ("read_chart", "How to read the chart")):
+        if g.get(key):
+            blocks += [html.H6(title, className="guide-subhead"),
+                       html.P(g[key], className="explanation-text")]
+    if g.get("try_this"):
+        blocks += [html.H6("Try this", className="guide-subhead"),
+                   html.Ol([html.Li(step) for step in g["try_this"]],
+                           className="explanation-text guide-steps")]
+    for key, title in (("in_a_study", "Using it in a study"),
+                       ("common_mistake", "A common mistake")):
+        if g.get(key):
+            blocks += [html.H6(title, className="guide-subhead"),
+                       html.P(g[key], className="explanation-text")]
+    return [html.Div(blocks, className="mb-3 guide-section"),
+            html.Hr(style={"borderColor": "var(--border)"})]
 
 
 def _plain_intro(r: ModelRecord) -> html.Div:

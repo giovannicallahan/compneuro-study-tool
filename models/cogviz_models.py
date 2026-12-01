@@ -55,7 +55,9 @@ def _psych_eval(x, p):
 def _psych_sim(params):
     alpha, beta = params["alpha"], params["beta"]
     span = max(4 * beta, 3.0)
-    xs = np.linspace(alpha - span, alpha + span, 300)
+    # Fixed window (-5 to 15) so moving a slider visibly moves the curve;
+    # the window only widens when the curve would leave it.
+    xs = np.linspace(min(-5.0, alpha - span), max(15.0, alpha + span), 400)
     ys = np.array([_psych_eval(float(xi), params) for xi in xs])
     mid_p = _psych_eval(float(alpha), params)
     caption = (
@@ -90,7 +92,7 @@ register(ModelRecord(
                   "Controls how steep the curve is; smaller values mean a sharper rise.",
                   "The curve flattens and spreads out over a wider range of intensities."),
         ParamSpec("gamma", "γ", "Guess rate", 0, 0.5, 0.5, 0.01, "",
-                  "The lower floor of the curve, set by chance (0.5 for 2-AFC).",
+                  "The lower floor of the curve, set by chance (0.5 in a two-alternative forced-choice task, 2-AFC, where the person must pick one of two options).",
                   "The left tail of the curve rises — chance performance is higher."),
         ParamSpec("lapse", "λ", "Lapse rate", 0, 0.1, 0.02, 0.005, "",
                   "The fraction of trials answered incorrectly even at high intensity (inattention).",
@@ -101,12 +103,12 @@ register(ModelRecord(
     y_label="P(correct)",
     equation_steps=[
         EquationStep(
-            r'\Phi(z) = \frac{1}{2}\!\left[1 + \text{erf}\!\left(\frac{z}{\sqrt{2}}\right)\right]',
-            'Φ is the cumulative normal: maps any number z to a probability between 0 and 1.',
+            r'z = \frac{x - \alpha}{\beta}',
+            'z-score: how many spread-widths (β) the stimulus x is above threshold α. At x = α, z = 0.',
         ),
         EquationStep(
-            r'z = \frac{x - \alpha}{\beta}',
-            'z-score: how many spread-widths (β) the stimulus x is above threshold α. At x = α, z = 0 and Φ = 0.5.',
+            r'\Phi(z) = \frac{1}{2}\!\left[1 + \text{erf}\!\left(\frac{z}{\sqrt{2}}\right)\right]',
+            'Φ is the cumulative normal: maps any number z to a probability between 0 and 1; at z = 0 it gives 0.5.',
         ),
         EquationStep(
             r'P(x) = \gamma + (1 - \gamma - \lambda) \cdot \Phi\!\left(\frac{x - \alpha}{\beta}\right)',
@@ -871,7 +873,8 @@ register(ModelRecord(
         caption_fn=lambda p, ys: (
             f"A gain of 50 is worth {_prospect_eval(50, p):.1f} value units, "
             f"while a loss of 50 feels {abs(_prospect_eval(-50, p))/_prospect_eval(50, p):.1f} times worse "
-            f"({abs(_prospect_eval(-50, p)):.1f} units), showing loss aversion."
+            f"({abs(_prospect_eval(-50, p)):.1f} units)"
+            + (", showing loss aversion." if p["lam"] > 1 else "; with loss aversion set to 1, any remaining difference comes only from the two curvatures.")
         ),
     ),
     x_label="Outcome relative to reference point",
@@ -972,7 +975,7 @@ register(ModelRecord(
     ),
     params=[
         ParamSpec("a", "a", "Base time", 0, 1000, 200.0, 10.0, "ms",
-                  "Reaction time regardless of how many alternatives there are.",
+                  "The part of reaction time that does not depend on the number of alternatives (the time at zero bits).",
                   "The whole curve shifts up — all reaction times are longer."),
         ParamSpec("b", "b", "Time per bit", 0, 500, 150.0, 5.0, "ms",
                   "Milliseconds added for each additional bit of stimulus information.",
@@ -1462,7 +1465,7 @@ register(ModelRecord(
         },
     ],
     expert=(
-        "**Blocking.**  If a CS A already predicts the US fully (V_A = λ), adding a novel CS B on "
+        "**Blocking.**  If a conditioned stimulus (CS, the cue) A already predicts the unconditioned stimulus (US, the outcome) fully (V_A = λ), adding a novel CS B on "
         "compound trials produces no prediction error, so B acquires no associative strength. "
         "This blocking effect is a key prediction of the model and was confirmed by Kamin (1969).\n\n"
         "**Relationship to TD learning.**  Rescorla–Wagner is a special case of TD(0) with one-step "

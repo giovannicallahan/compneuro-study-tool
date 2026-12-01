@@ -89,6 +89,11 @@ class ModelRecord:
     # ── Navigation ────────────────────────────────────────────────────────
     prerequisites: list[str] = field(default_factory=list)   # ids
 
+    # ── How-to guide (filled from models/guides_*.py after registration) ──
+    # {"what_for": str, "read_chart": str, "try_this": [str, str, str],
+    #  "in_a_study": str, "common_mistake": str}
+    guide: dict = field(default_factory=dict)
+
 
 # ---------------------------------------------------------------------------
 # Registry container
@@ -135,3 +140,11 @@ def default_params(record: ModelRecord) -> dict[str, float]:
 
 from models import cogviz_models    # noqa: E402
 from models import existing_models  # noqa: E402
+
+# Attach the how-to guides (plain data keyed by model id).
+from models.guides_cogviz import GUIDES as _GUIDES_COGVIZ      # noqa: E402
+from models.guides_existing import GUIDES as _GUIDES_EXISTING  # noqa: E402
+
+for _gid, _guide in {**_GUIDES_COGVIZ, **_GUIDES_EXISTING}.items():
+    if _gid in _REGISTRY:
+        _REGISTRY[_gid].guide = _guide

@@ -95,6 +95,12 @@ def _make_figure_callback(app, record) -> None:
         apply_theme(fig, theme, height=340,
                     xaxis_title=_record.x_label,
                     yaxis_title=_record.y_label)
+        if traces:
+            # Legend under the plot so it never covers the curves on narrow screens.
+            fig.update_layout(
+                legend=dict(orientation="h", yanchor="top", y=-0.28, x=0, xanchor="left"),
+                margin=dict(b=90),
+            )
         if data.get("x_log"):
             # A simulate() may ask for a logarithmic x axis (e.g. Ebbinghaus).
             fig.update_xaxes(type="log")

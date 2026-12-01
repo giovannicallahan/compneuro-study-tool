@@ -490,3 +490,8 @@ html.theme-light .offcanvas-sidebar .btn-close { filter: none; }
 }
 .sidebar-search::placeholder { color: var(--muted); }
 .sidebar-search:focus { border-color: var(--accent) !important; }
+
+/* How-to guide */
+.guide-subhead { font-size: 0.92rem; font-weight: 600; color: var(--text); margin: 1rem 0 0.35rem; }
+.guide-steps { padding-left: 1.25rem; }
+.guide-steps li { margin-bottom: 0.4rem; }

@@ -257,7 +257,7 @@ register(ModelRecord(
         "The same learning rate applies throughout training.",
     ],
     when_not_to_use=[
-        "When classes are not linearly separable (e.g., XOR — use an MLP).",
+        "When classes are not linearly separable (e.g., XOR, the 'one or the other but not both' rule; use an MLP).",
         "For probabilistic outputs rather than hard decisions.",
     ],
     check_yourself=[
@@ -506,12 +506,12 @@ register(ModelRecord(
     y_label="Firing rate",
     equation_steps=[
         EquationStep(
-            r'\tau \frac{dr_i}{dt} = -r_i + f\!\left(\sum_j W_{ij} r_j + I_i^{\text{ext}}\right)',
-            'Firing rate r_i evolves toward the sigmoidal function of recurrent input plus external drive.',
-        ),
-        EquationStep(
             r'f(x) = \sigma(x) = \frac{1}{1 + e^{-x}}',
             'Sigmoid gain function: maps total input to firing rate between 0 and 1.',
+        ),
+        EquationStep(
+            r'\tau \frac{dr_i}{dt} = -r_i + f\!\left(\sum_j W_{ij} r_j + I_i^{\text{ext}}\right)',
+            'Firing rate r_i evolves toward the sigmoid (step 1) of recurrent input plus external drive.',
         ),
         EquationStep(
             r'\tau \dot{\mathbf{r}} = -\mathbf{r} + \sigma(W \mathbf{r} + \mathbf{I})',
@@ -587,12 +587,8 @@ register(ModelRecord(
     y_label="Membrane potential V (mV)",
     equation_steps=[
         EquationStep(
-            r'C_m \frac{dV}{dt} = I_{\text{ext}} - I_{\text{Na}} - I_{\text{K}} - I_L',
-            'Capacitance times dV/dt equals total current: external drive minus Na, K, and leak.',
-        ),
-        EquationStep(
             r'I_{\text{Na}} = g_{\text{Na}} m^3 h (V - E_{\text{Na}})',
-            'Na current: conductance g_Na times the opening probability m³h times the driving force.',
+            'Na current: conductance g_Na times the fraction of sodium channels that are open (m³h, where m and h are gates between 0 and 1) times the driving force.',
         ),
         EquationStep(
             r'I_{\text{K}} = g_{\text{K}} n^4 (V - E_{\text{K}})',
@@ -601,6 +597,10 @@ register(ModelRecord(
         EquationStep(
             r'\frac{dm}{dt} = \alpha_m(V)(1-m) - \beta_m(V)m',
             'Gating variable m (Na activation) obeys first-order kinetics with voltage-dependent rates α, β.',
+        ),
+        EquationStep(
+            r'C_m \frac{dV}{dt} = I_{\text{ext}} - I_{\text{Na}} - I_{\text{K}} - I_L',
+            'Capacitance times dV/dt equals total current: external drive minus Na, K, and leak.',
         ),
     ],
     assumptions=[
@@ -757,16 +757,16 @@ register(ModelRecord(
     y_label="Population activity",
     equation_steps=[
         EquationStep(
+            r'S(x) = \frac{1}{1 + e^{-x}}',
+            'Sigmoid gain function: maps total input to activity in [0, 1].',
+        ),
+        EquationStep(
             r'\tau_E \frac{dE}{dt} = -E + S(c_{EE} E - c_{IE} I + I_E)',
-            'E population: decays and is driven by net recurrent + external input through sigmoid S.',
+            'E population: decays and is driven by net recurrent + external input passed through the sigmoid S from step 1.',
         ),
         EquationStep(
             r'\tau_I \frac{dI}{dt} = -I + S(c_{EI} E - c_{II} I)',
             'I population: decays and is driven by E excitation minus self-inhibition.',
-        ),
-        EquationStep(
-            r'S(x) = \frac{1}{1 + e^{-x}}',
-            'Sigmoid gain function: maps total input to activity in [0, 1].',
         ),
     ],
     assumptions=[
@@ -1121,7 +1121,7 @@ register(ModelRecord(
         "b_t(s') = Σ_s T(s'|s) b_{t-1}(s), then multiply by the likelihood and normalise. "
         "This is the HMM forward algorithm.\n\n"
         "**Particle filter.**  For large state spaces or non-linear dynamics, represent the belief "
-        "with a set of weighted particles. See the Particle Filter model page."
+        "with a set of weighted particles."
     ),
     references=[
         {"authors": "Dayan, P., & Abbott, L. F.", "year": 2001,
@@ -1171,7 +1171,7 @@ register(ModelRecord(
         ),
     ],
     assumptions=[
-        "Single CS; no cue competition.",
+        "A single conditioned stimulus (CS, the cue that predicts the outcome); no cue competition.",
         "Reward is binary (0 or 1).",
         "Constant learning rate α.",
     ],
@@ -1262,8 +1262,8 @@ register(ModelRecord(
         "**TD(λ).**  Eligibility traces allow credit to propagate backward in time over multiple steps. "
         "λ = 0 is TD(0); λ = 1 recovers Monte Carlo. Intermediate λ trades off bias and variance.\n\n"
         "**Neural substrate.**  Dopamine neurons in the basal ganglia encode the TD error δ_t "
-        "(Schultz et al., 1997). Their activity shifts from US onset (at the start of learning) to "
-        "CS onset (once the CS fully predicts reward)."
+        "(Schultz et al., 1997). Their activity shifts from the onset of the reward itself (the unconditioned stimulus, US) at the start of learning to "
+        "the onset of the cue (the conditioned stimulus, CS) (once the CS fully predicts reward)."
     ),
     references=[
         {"authors": "Sutton, R. S.", "year": 1988,
