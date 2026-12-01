@@ -79,6 +79,8 @@ def test_no_duplicate_callback_outputs():
 
 def test_every_model_page_builds():
     """render_model_page() must return an html.Div for every registered model id."""
+    import traceback as _tb
+
     import app  # noqa: F401 — ensures all models are registered via registry import chain
     from models.registry import all_records
     from models.generic_layout import render_model_page
@@ -89,8 +91,9 @@ def test_every_model_page_builds():
     for rec in all_records():
         try:
             layout = render_model_page(rec.id)
-        except Exception as exc:
-            errors.append(f"{rec.id}: {exc}")
+        except Exception:
+            # Capture the full traceback so the failure message shows the real cause
+            errors.append(f"--- {rec.id} ---\n{_tb.format_exc()}")
             continue
         ids_checked += 1
         assert isinstance(layout, html.Div), (
@@ -99,6 +102,6 @@ def test_every_model_page_builds():
 
     assert not errors, (
         f"{len(errors)} model page(s) failed to build:\n"
-        + "\n".join(f"  {e}" for e in errors)
+        + "\n".join(errors)
     )
     assert ids_checked > 0, "No models are registered — something is wrong with the registry import."

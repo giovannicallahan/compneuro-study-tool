@@ -3,15 +3,24 @@
 `make_code_editor(editor_id, initial_code, height)` wraps a DashAceEditor with
 a "▶ Run" button.  `execute_code(code, allowed_globals)` safely executes the
 code and returns captured stdout + any exception as a string.
+
+The DashAceEditor (and its JS bundle) are loaded only when the environment
+variable COMPNEURO_ENABLE_EDITOR=1 is set.  When it is absent the editor is
+replaced by a plain <textarea> so that dash_ace.min.js is never served.
 """
 
 import contextlib
 import io
+import os
 import traceback
 
-import dash_ace
 import dash_bootstrap_components as dbc
 from dash import dcc, html
+
+_EDITOR_ENABLED = os.environ.get("COMPNEURO_ENABLE_EDITOR", "0") == "1"
+
+if _EDITOR_ENABLED:
+    import dash_ace  # noqa: F401 — only imported when explicitly enabled
 
 
 def make_code_editor(
@@ -19,13 +28,43 @@ def make_code_editor(
     initial_code: str,
     height: str = "300px",
 ) -> html.Div:
-    """Return a container with an Ace editor and Run button.
+    """Return a container with an Ace editor (or plain textarea) and Run button.
 
     IDs exposed for callbacks:
-        - f"{editor_id}-editor"  : DashAceEditor value (the code string)
+        - f"{editor_id}-editor"  : editor value (the code string)
         - f"{editor_id}-run-btn" : Button n_clicks
         - f"{editor_id}-output"  : Div children for execution output
     """
+    if _EDITOR_ENABLED:
+        import dash_ace as _ace
+        editor_widget = _ace.DashAceEditor(
+            id=f"{editor_id}-editor",
+            value=initial_code,
+            theme="monokai",
+            mode="python",
+            tabSize=4,
+            enableBasicAutocompletion=True,
+            enableLiveAutocompletion=False,
+            style={"height": height, "width": "100%"},
+        )
+    else:
+        # Fallback: plain textarea — no external JS bundle loaded
+        editor_widget = dcc.Textarea(
+            id=f"{editor_id}-editor",
+            value=initial_code,
+            style={
+                "height": height,
+                "width": "100%",
+                "fontFamily": '"Cascadia Code", "Fira Mono", Consolas, monospace',
+                "fontSize": "0.82rem",
+                "backgroundColor": "#0d1117",
+                "color": "#c9d1d9",
+                "border": "none",
+                "padding": "0.5rem",
+                "resize": "vertical",
+            },
+        )
+
     return html.Div(
         [
             html.Div(
@@ -38,16 +77,7 @@ def make_code_editor(
                 ],
                 className="code-editor-toolbar",
             ),
-            dash_ace.DashAceEditor(
-                id=f"{editor_id}-editor",
-                value=initial_code,
-                theme="monokai",
-                mode="python",
-                tabSize=4,
-                enableBasicAutocompletion=True,
-                enableLiveAutocompletion=False,
-                style={"height": height, "width": "100%"},
-            ),
+            editor_widget,
             dbc.Button(
                 "▶ Run",
                 id=f"{editor_id}-run-btn",

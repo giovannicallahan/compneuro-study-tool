@@ -31,12 +31,16 @@ def _safe_exp(z: float) -> float:
 # Shared simulate builder
 # ---------------------------------------------------------------------------
 
-def _xy_simulate(evaluator, x_min: float, x_max: float, n: int = 300):
-    """Return a simulate() function that evaluates `evaluator(x, params)` on a grid."""
+def _xy_simulate(evaluator, x_min: float, x_max: float, n: int = 300, caption_fn=None):
+    """Return a simulate() function that evaluates `evaluator(x, params)` on a grid.
+
+    caption_fn(params, ys) -> str  — optional; produces the figure caption.
+    """
     def simulate(params: dict) -> dict:
         xs = np.linspace(x_min, x_max, n)
         ys = np.array([evaluator(float(x), params) for x in xs])
-        return {"x": xs, "y": ys}
+        caption = caption_fn(params, ys) if caption_fn is not None else ""
+        return {"x": xs, "y": ys, "caption": caption}
     return simulate
 
 
@@ -53,7 +57,13 @@ def _psych_sim(params):
     span = max(4 * beta, 3.0)
     xs = np.linspace(alpha - span, alpha + span, 300)
     ys = np.array([_psych_eval(float(xi), params) for xi in xs])
-    return {"x": xs, "y": ys}
+    mid_p = _psych_eval(float(alpha), params)
+    caption = (
+        f"Threshold α = {alpha:.1f}  |  spread β = {beta:.2g}  |  "
+        f"P(midpoint) = {mid_p:.2f}  (floor {params['gamma']:.2f}, "
+        f"ceiling {1 - params['lapse']:.2f})"
+    )
+    return {"x": xs, "y": ys, "caption": caption}
 
 
 register(ModelRecord(
@@ -197,7 +207,13 @@ register(ModelRecord(
                   "d' gained per unit increase in signal strength.",
                   "The curve rises faster — accuracy improves more steeply with signal strength."),
     ],
-    simulate=_xy_simulate(_sdt_eval, 0, 10),
+    simulate=_xy_simulate(
+        _sdt_eval, 0, 10,
+        caption_fn=lambda p, ys: (
+            f"d' = {p['s']:.2g} × x  |  "
+            f"P(correct) at x = 5: {_sdt_eval(5.0, p):.2f}"
+        ),
+    ),
     x_label="Signal strength",
     y_label="P(correct)",
     equation_steps=[
@@ -295,7 +311,13 @@ register(ModelRecord(
                   "The lowest intensity that produces any sensation at all.",
                   "The curve starts rising later — a stronger stimulus is needed before anything is felt."),
     ],
-    simulate=_xy_simulate(_wf_eval, 0, 100),
+    simulate=_xy_simulate(
+        _wf_eval, 0, 100,
+        caption_fn=lambda p, ys: (
+            f"ψ(100) = {_wf_eval(100, p):.2f}  |  "
+            f"k = {p['k']:.3g}, threshold x₀ = {p['x0']:.2g}"
+        ),
+    ),
     x_label="Stimulus intensity",
     y_label="Perceived magnitude",
     equation_steps=[
@@ -400,7 +422,13 @@ register(ModelRecord(
                   "Below 1: compressive (diminishing returns). Above 1: expansive (accelerating).",
                   "The curve bends upward more steeply — small physical changes produce large perceived changes."),
     ],
-    simulate=_xy_simulate(_stevens_eval, 0, 10),
+    simulate=_xy_simulate(
+        _stevens_eval, 0, 10,
+        caption_fn=lambda p, ys: (
+            f"ψ(10) = {_stevens_eval(10, p):.3g}  |  "
+            f"n = {p['n']:.2g} ({'compressive' if p['n'] < 1 else 'expansive' if p['n'] > 1 else 'linear'})"
+        ),
+    ),
     x_label="Stimulus intensity",
     y_label="Perceived magnitude",
     equation_steps=[
@@ -497,7 +525,12 @@ register(ModelRecord(
                   "Value difference at which both options are equally likely to be chosen.",
                   "The curve slides right — you need a bigger advantage before preferring option A."),
     ],
-    simulate=_xy_simulate(_softmax_eval, -10, 10),
+    simulate=_xy_simulate(
+        _softmax_eval, -10, 10,
+        caption_fn=lambda p, ys: (
+            f"P(x=0) = {_softmax_eval(0, p):.3f}  |  τ = {p['tau']:.2g}"
+        ),
+    ),
     x_label="Value difference (A − B)",
     y_label="P(choose A)",
     equation_steps=[
@@ -598,7 +631,14 @@ register(ModelRecord(
                   "How steeply value falls with delay; higher = more impulsive.",
                   "Value drops faster — even short delays sharply reduce subjective worth."),
     ],
-    simulate=_xy_simulate(_hyp_eval, 0, 100),
+    simulate=_xy_simulate(
+        _hyp_eval, 0, 100,
+        caption_fn=lambda p, ys: (
+            f"V(0) = {p['A']:.2g}  |  "
+            f"half-life = {1/p['k']:.1f} delay units  |  "
+            f"V(50) = {_hyp_eval(50, p):.3f}"
+        ),
+    ),
     x_label="Delay",
     y_label="Subjective value",
     equation_steps=[
@@ -703,7 +743,14 @@ register(ModelRecord(
                   "Proportional loss of value per unit delay.",
                   "Value falls faster — a constant-rate steepening."),
     ],
-    simulate=_xy_simulate(_exp_disc_eval, 0, 100),
+    simulate=_xy_simulate(
+        _exp_disc_eval, 0, 100,
+        caption_fn=lambda p, ys: (
+            f"V(0) = {p['A']:.2g}  |  "
+            f"half-life = {math.log(2)/p['k']:.1f} delay units  |  "
+            f"V(50) = {_exp_disc_eval(50, p):.3f}"
+        ),
+    ),
     x_label="Delay",
     y_label="Subjective value",
     equation_steps=[
@@ -797,7 +844,14 @@ register(ModelRecord(
                   "How much more a loss of a given size hurts compared with an equal gain feeling good.",
                   "Losses hurt more — the kink at zero deepens and the curve steepens on the loss side."),
     ],
-    simulate=_xy_simulate(_prospect_eval, -100, 100),
+    simulate=_xy_simulate(
+        _prospect_eval, -100, 100,
+        caption_fn=lambda p, ys: (
+            f"v(50) = {_prospect_eval(50, p):.2f}  |  "
+            f"v(-50) = {_prospect_eval(-50, p):.2f}  |  "
+            f"λ = {p['lam']:.2g}"
+        ),
+    ),
     x_label="Outcome relative to reference point",
     y_label="Subjective value",
     equation_steps=[
@@ -899,7 +953,14 @@ register(ModelRecord(
                   "Milliseconds added for each additional bit of stimulus information.",
                   "The slope steepens — more alternatives add more time."),
     ],
-    simulate=_xy_simulate(_hick_eval, 1, 10),
+    simulate=_xy_simulate(
+        _hick_eval, 1, 10,
+        caption_fn=lambda p, ys: (
+            f"RT(1 choice) = {_hick_eval(1, p):.0f} ms  |  "
+            f"RT(8 choices) = {_hick_eval(8, p):.0f} ms  |  "
+            f"b = {p['b']:.0f} ms/bit"
+        ),
+    ),
     x_label="Number of alternatives",
     y_label="Reaction time (ms)",
     equation_steps=[
@@ -1001,7 +1062,14 @@ register(ModelRecord(
                   "Width of the target (same units as distance).",
                   "With a wider target the curve flattens — movement time rises more slowly with distance."),
     ],
-    simulate=_xy_simulate(_fitts_eval, 0, 50),
+    simulate=_xy_simulate(
+        _fitts_eval, 0, 50,
+        caption_fn=lambda p, ys: (
+            f"MT(ID=0) = {_fitts_eval(0, p):.0f} ms  |  "
+            f"MT(ID=5) = {_fitts_eval(5, p):.0f} ms  |  "
+            f"a = {p['a']:.0f}, b = {p['b']:.0f} ms/bit"
+        ),
+    ),
     x_label="Distance to target",
     y_label="Movement time (ms)",
     equation_steps=[
@@ -1104,7 +1172,14 @@ register(ModelRecord(
                   "The time before any useful information is available.",
                   "The curve shifts right — the useful information arrives later."),
     ],
-    simulate=_xy_simulate(_sat_eval, 0, 3),
+    simulate=_xy_simulate(
+        _sat_eval, 0, 3,
+        caption_fn=lambda p, ys: (
+            f"Accuracy at t=1 s: {_sat_eval(1.0, p):.2f}  |  "
+            f"λ = {p['lam']:.2g}  |  "
+            f"asymptote β = {p['beta']:.2g}"
+        ),
+    ),
     x_label="Processing time (s)",
     y_label="Accuracy (d')",
     equation_steps=[
@@ -1200,7 +1275,13 @@ register(ModelRecord(
                   "How quickly effort reduces value; higher = steeper cost.",
                   "The curve drops faster — moderate effort already makes the task feel not worth it."),
     ],
-    simulate=_xy_simulate(_effort_eval, 0, 10),
+    simulate=_xy_simulate(
+        _effort_eval, 0, 10,
+        caption_fn=lambda p, ys: (
+            f"V(5 effort) = {_effort_eval(5, p):.3f}  |  "
+            f"k = {p['k']:.2g}  |  reward R = {p['R']:.2g}"
+        ),
+    ),
     x_label="Effort level",
     y_label="Subjective value",
     equation_steps=[
@@ -1292,7 +1373,13 @@ register(ModelRecord(
                   "Fraction of the remaining prediction error absorbed per trial.",
                   "Learning is faster — the curve rises more steeply and plateaus sooner."),
     ],
-    simulate=_xy_simulate(_rw_eval, 0, 30),
+    simulate=_xy_simulate(
+        _rw_eval, 0, 30,
+        caption_fn=lambda p, ys: (
+            f"V converges to ≈ {ys[-1]:.2f}  |  "
+            f"λ (reward) = {p['lam']:.2g}  |  α = {p['ab']:.2g}"
+        ),
+    ),
     x_label="Trial",
     y_label="Associative strength",
     equation_steps=[
@@ -1387,7 +1474,14 @@ register(ModelRecord(
                   "Ebbinghaus's fitted value was 1.25.",
                   "Forgetting is faster — the curve drops more steeply."),
     ],
-    simulate=_xy_simulate(_ebb_eval, 1, 44640),
+    simulate=_xy_simulate(
+        _ebb_eval, 1, 44640,
+        caption_fn=lambda p, ys: (
+            f"Retention at 1 day: {_ebb_eval(1440, p):.0%}  |  "
+            f"at 1 week: {_ebb_eval(10080, p):.0%}  |  "
+            f"k = {p['k']:.2g}"
+        ),
+    ),
     x_label="Minutes since learning",
     y_label="Savings (%)",
     equation_steps=[
@@ -1487,7 +1581,14 @@ register(ModelRecord(
                   "Higher = faster improvement per trial.",
                   "The curve drops more steeply — practice pays off faster early on."),
     ],
-    simulate=_xy_simulate(_practice_eval, 1, 100),
+    simulate=_xy_simulate(
+        _practice_eval, 1, 100,
+        caption_fn=lambda p, ys: (
+            f"T(1) = {_practice_eval(1, p):.1f}  |  "
+            f"T(100) = {_practice_eval(100, p):.1f}  |  "
+            f"power c = {p['c']:.2g}"
+        ),
+    ),
     x_label="Practice trials",
     y_label="Response time (ms)",
     equation_steps=[
@@ -1587,7 +1688,13 @@ register(ModelRecord(
                   "Drift rate per unit of signal strength.",
                   "Accuracy rises more steeply with signal strength."),
     ],
-    simulate=_xy_simulate(_ddm_acc_eval, 0, 0.5),
+    simulate=_xy_simulate(
+        _ddm_acc_eval, 0, 0.5,
+        caption_fn=lambda p, ys: (
+            f"P(correct) at x=0.5: {_ddm_acc_eval(0.5, p):.2f}  |  "
+            f"A = {p['A']:.2g}, k = {p['k']:.2g}"
+        ),
+    ),
     x_label="Signal strength",
     y_label="P(correct)",
     equation_steps=[
@@ -1694,14 +1801,20 @@ register(ModelRecord(
         ParamSpec("A", "A", "Bound", 0.1, 3.0, 0.8, 0.05, "",
                   "Distance from starting point to each decision boundary.",
                   "RT rises — more evidence is collected before deciding."),
-        ParamSpec("k", "k", "Sensitivity", 0.1, 30.0, 10.0, 0.5, "",
+        ParamSpec("k", "k", "Sensitivity", 0.0, 30.0, 10.0, 0.5, "",
                   "Drift rate per unit of signal strength.",
                   "RT falls more steeply — strong signals are processed quickly."),
         ParamSpec("TR", "T_R", "Non-decision time", 0, 1.0, 0.35, 0.01, "s",
                   "Time for sensory encoding and motor execution (not decision making).",
                   "The whole RT curve shifts up — all responses are slower."),
     ],
-    simulate=_xy_simulate(_ddm_rt_eval, 0, 0.5),
+    simulate=_xy_simulate(
+        _ddm_rt_eval, 0, 0.5,
+        caption_fn=lambda p, ys: (
+            f"Mean RT at x=0.5: {_ddm_rt_eval(0.5, p):.3f} s  |  "
+            f"RT floor (T_R) = {p['TR']:.2f} s"
+        ),
+    ),
     x_label="Signal strength",
     y_label="Mean RT (s)",
     equation_steps=[

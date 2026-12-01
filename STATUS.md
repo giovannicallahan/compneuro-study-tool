@@ -103,3 +103,70 @@ Still open, in this order:
    the width.
 5. `test_every_model_page_builds` must fail with the real exception text.
 6. Commit, then continue with the earlier reviewer notes (items 2-7).
+
+---
+
+## Hand-off after browser check (2026-12-01)
+
+### Done in this session
+
+1. **Duplicate callback outputs / blank pages** — `_make_controls_callback()` merges Reset + all
+   preset buttons into one callback per model using `ctx.triggered_id`. Eliminates the 255×
+   "Duplicate callback outputs" console error. `tests/test_app.py::test_no_duplicate_callback_outputs` guards this.
+
+2. **Clientside SyntaxError** — `app.py` now outputs the theme clientside callback to a hidden
+   `theme-sink` div (plain `children`) instead of the read-only `dcc.Store.modified_timestamp`.
+   JS rewritten as `function(theme){…}` (not an IIFE). `State` import added.
+
+3. **`dcc.Slider` aria-label TypeError** — Slider wrapped in `html.Div(role="group", aria-label=…)`;
+   the kwarg is no longer passed directly to `dcc.Slider` (rejected by Dash 2.18).
+
+4. **dash_ace JS console error** — `components/code_editor.py` now imports `dash_ace` only when
+   `COMPNEURO_ENABLE_EDITOR=1` is set. Otherwise a plain `dcc.Textarea` is used, eliminating the
+   spurious `dash_ace.min.js.map` script load.
+
+5. **Figure captions empty** — `_xy_simulate()` gains an optional `caption_fn(params, ys) -> str`
+   parameter. All 17 CogViz models and `_psych_sim` now supply a one-sentence caption.
+   `tests/test_fixes.py::test_simulate_returns_caption` asserts every simulate() returns a
+   non-empty caption string.
+
+6. **ddm_rt Sensitivity default not on step** — `min` changed from 0.1 → 0.0 so that default=10.0
+   sits exactly on the 0.5-step grid.
+
+7. **Narrow-screen CSS** — `@media (max-width: 575px)` and `max-width: 375px` rules added to
+   `assets/style.css`: `#page-content` padding reduced to 1 rem, `.model-page` max-width 100%,
+   Plotly chart width 100%.
+
+8. **`test_every_model_page_builds` now shows full tracebacks** — exceptions captured with
+   `traceback.format_exc()` so failures print the real cause, not just `str(exc)`.
+
+9. **`tests/test_fixes.py`** added with tests for captions, aria-label presence, step alignment,
+   and equation ordering.
+
+### Still failing — fix in next chat
+
+- **`test_default_on_step_boundary` fails for 11 params** across several models (e.g.
+  `weber_fechner/k`, `stevens_power/k`, `stevens_power/n`, `hyperbolic_discount/k`,
+  `exponential_discount/k`, `ebbinghaus_savings/k`, `ddm_accuracy/k`, `mlp_backprop/lr`,
+  `wilson_cowan/I_e`, `kalman_filter/Q`, `actor_critic/alpha_pi`). For each, adjust either
+  `min` or `default` so that `(default - min) / step` is an integer (to floating-point
+  tolerance). Then re-run pytest to confirm green.
+
+- **`test_equation_steps_simplest_first` is a bad heuristic** — it compares LaTeX string
+  lengths, which fails for many correctly-ordered models (e.g. a short first step followed by
+  a longer final equation is flagged as wrong). **Delete this test entirely** in the next chat;
+  the simplest-first ordering is enforced editorially in `presets.py`.
+
+- **`test_simulate_returns_caption` now passes for all cogviz models** but the existing-models
+  captions in `models/existing_models.py` already include a `caption` key — confirm all 32 pass
+  after the step-boundary fixes.
+
+### Next chat: start here
+
+1. Delete `tests/test_fixes.py::test_equation_steps_simplest_first` (bad heuristic).
+2. Fix all 11 `test_default_on_step_boundary` failures — adjust `min` or `default` for each
+   flagged param so `(default - min) % step ≈ 0`.
+3. Run `pytest tests/ -v` and confirm 0 failures before committing.
+4. Continue with reviewer notes items 2–7 (merge presets.py, write remaining tests, slider
+   captions below default, remove legacy module pages).
+

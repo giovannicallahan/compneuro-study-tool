@@ -411,8 +411,21 @@ html.theme-light #page-content { background-color: var(--bg) !important; }
 @media (max-width: 575px) {
     .top-nav-bar { display: flex; }
     #sidebar-col { display: none; }
-    .model-page { padding: 0 0.5rem; }
+
+    /* Reduce the Bootstrap px-5 padding on the main content column */
+    #page-content { padding-left: 1rem !important; padding-right: 1rem !important; }
+
+    .model-page { padding: 0; max-width: 100%; }
     .model-title { font-size: 1.3rem; }
+
+    /* Chart fills full available width */
+    .js-plotly-plot, .plotly { width: 100% !important; }
+    .dcc-graph { width: 100% !important; }
+}
+
+@media (max-width: 375px) {
+    #page-content { padding-left: 1rem !important; padding-right: 1rem !important; }
+    .model-page { padding: 0; }
 }
 
 /* Search input inside sidebar */
