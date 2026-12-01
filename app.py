@@ -53,19 +53,20 @@ app.layout = dbc.Container(
         ),
         dbc.Row(
             [
-                # Sidebar column — rendered by callback so it stays current
+                # Sidebar column — hidden below md breakpoint
                 dbc.Col(
                     id="sidebar-col",
                     children=[],
-                    width=2,
-                    className="p-0",
+                    md=2,
+                    className="p-0 d-none d-md-block",
                     style={"minHeight": "100vh"},
                 ),
-                # Main content column
+                # Main content column — full-width on xs/sm, 10/12 on md+
                 dbc.Col(
                     id="page-content",
                     children=[],
-                    width=10,
+                    xs=12,
+                    md=10,
                     className="py-4 px-5",
                     style={"backgroundColor": "var(--bg)", "minHeight": "100vh"},
                 ),
