@@ -188,8 +188,9 @@ register(ModelRecord(
         "whole ROC by maximum likelihood; with many participants, a hierarchical probit model "
         "is better than averaging d' values.\n\n"
         "**Identifiability.**  One (H, F) pair identifies exactly d' and c in the equal-variance "
-        "model, with no spare information to test the model. The unequal-variance model needs at "
-        "least three points on the ROC, which usually come from confidence ratings. Other bias "
+        "model, with no spare information to test the model. In the unequal-variance model, two "
+        "distinct ROC points fix the slope and intercept of the z-ROC line; a third point is "
+        "needed to test whether that line is straight. Extra points usually come from confidence ratings. Other bias "
         "measures exist (beta, the likelihood ratio at the criterion; c'), and they are not "
         "interchangeable when d' differs between conditions.\n\n"
         "**Variants.**  Unequal-variance SDT (z-ROC slope = noise SD / signal SD), "
@@ -330,27 +331,36 @@ register(ModelRecord(
             "alpha", "α", "Learning rate", 0.01, 1.0, 0.3, 0.01, "",
             "The fraction of each prediction error (reward received minus reward expected) "
             "added to the Q value of the option just chosen.",
-            "The curves rise sooner in the first trials. Above about 0.3, though, the Q values "
-            "swing with every single win or loss, so late choices get worse: about 95% better "
-            "choices at 0.3 against about 80% at 1.",
-            "Learning slows: the Q values creep toward the true reward rates and the choice "
-            "curve takes longer to rise. At 0.01 it is still climbing at trial 200.",
+            "The latest outcome counts for more: Q values move faster but also bounce more "
+            "from trial to trial. At the other default settings early learning speeds up until "
+            "about 0.3, and beyond that the bouncing lowers choices of the better option (about "
+            "95% late in the run at 0.3, about 80% at 1). At Inverse temperature 0 choices stay "
+            "at 50% whatever the learning rate.",
+            "Each outcome counts for less: Q values move more slowly and smoothly, so learning "
+            "takes more trials. At 0.01, with the other sliders at their defaults, the choice "
+            "curve is still climbing at trial 200.",
         ),
         ParamSpec(
             "beta", "β", "Inverse temperature", 0.0, 20.0, 5.0, 0.1, "",
             "How strictly choices follow the Q values. High means nearly always pick the option "
             "with the higher Q value; zero means choose at random.",
-            "Late choices of the better option rise toward 100%, and the worse option's Q value "
-            "ends lower because that option is tried less and so is updated less.",
-            "Choices become more random. At 0 the agent picks each option half the time "
-            "whatever it has learned, and both Q values settle near the true reward rates.",
+            "Choices follow the Q values more strictly and the worse option is tried less, so its "
+            "Q value is updated less and ends lower. At most settings late choices of the better "
+            "option rise, but with a slow learning rate and similar options agents can lock onto "
+            "whichever option looked better early (learning rate 0.02, reward chance 0.55: 71% "
+            "at 15 against 66% at 20).",
+            "Choices become more random, so less of what was learned shows in behaviour. At 0 "
+            "the agent picks each option half the time; both options are then tried equally, and "
+            "both Q values get close to their true rates by trial 200 when the learning rate is "
+            "about 0.05 or more (at 0.01 they are still well below).",
         ),
         ParamSpec(
             "p_better", "p", "Reward chance, better option", 0.55, 0.95, 0.8, 0.01, "",
             "The chance that the better option pays a reward of 1 on a trial. The worse option "
             "pays with chance 1 minus this, so the two always add to 1.",
             "The gap between the options widens: the better option's Q value rises, the worse "
-            "one's falls, and the agent picks the better option more often.",
+            "one's falls, and the agent picks the better option more often (unless Inverse "
+            "temperature is 0, when choices stay at 50%).",
             "The options become harder to tell apart: the Q values move closer together and the "
             "share of better choices falls toward 50%.",
         ),
@@ -405,8 +415,8 @@ register(ModelRecord(
                  "its true reward rate of 0.20?",
             "a": "Its Q value starts at 0 and only changes when it is chosen. Once the agent "
                  "prefers the better option it rarely tries the worse one, so that Q value is "
-                 "updated rarely and stays low. With Inverse temperature at 0 both options are "
-                 "tried equally and the worse Q value settles near 0.20.",
+                 "updated rarely and stays low. With Inverse temperature at 0 and the default "
+                 "learning rate, both options are tried equally and the worse Q value settles near 0.20.",
         },
         {
             "q": "With Inverse temperature at 0, what is the chance of choosing the better option?",
@@ -571,17 +581,33 @@ def _fhn_spike_times(t, v, up: float = 1.0, down: float = -0.5) -> list[float]:
 
 
 def _fhn_classify(t, v):
-    """'rest', 'once', 'few' (a few spikes, then stops) or 'repeat'."""
+    """Classify by what v does in the last quarter of the run.
+
+    Returns (kind, spikes, lo, hi) where kind is one of
+    'rest'       settled at a low fixed point, never spiked
+    'onset'      spiked one or more times after switch-on, then settled low
+    'block'      settled at a high fixed point (depolarisation block)
+    'repeat'     sustained oscillation with full spikes in the late window
+    'damped'     oscillation without full spikes that is still shrinking
+    'small_osc'  sustained oscillation that never reaches a full spike late
+    """
     spikes = _fhn_spike_times(t, v)
-    T = t[-1]
-    late = [s for s in spikes if s > 0.6 * T]
-    if not spikes:
-        return "rest", spikes
-    if len(late) >= 2:
-        return "repeat", spikes
-    if len(spikes) == 1:
-        return "once", spikes
-    return "few", spikes
+    late_mask = t > 0.75 * t[-1]
+    lo = float(v[late_mask].min())
+    hi = float(v[late_mask].max())
+    if hi - lo < 0.01:
+        v_end = float(v[-1])
+        if v_end > 0.0:
+            return "block", spikes, lo, hi
+        return ("onset" if spikes else "rest"), spikes, lo, hi
+    late_spikes = [s for s in spikes if s > 0.75 * t[-1]]
+    if late_spikes:
+        return "repeat", spikes, lo, hi
+    mid_mask = (t > 0.5 * t[-1]) & ~late_mask
+    mid_amp = float(v[mid_mask].max() - v[mid_mask].min())
+    if hi - lo < 0.9 * mid_amp:
+        return "damped", spikes, lo, hi
+    return "small_osc", spikes, lo, hi
 
 
 def _fhn_sim(params):
@@ -590,7 +616,7 @@ def _fhn_sim(params):
     b = float(params["b"])
     tau = float(params["tau"])
     t, v, w = _fhn_integrate(current, a, b, tau)
-    kind, spikes = _fhn_classify(t, v)
+    kind, spikes, lo, hi = _fhn_classify(t, v)
     v_end = float(v[-1])
 
     if kind == "rest":
@@ -598,29 +624,44 @@ def _fhn_sim(params):
             f"At rest: v never spikes. When the current switches on, v shifts a little and "
             f"settles at {v_end:.2f}. This current is below threshold."
         )
-    elif kind == "once" and v_end > 0.0:
+    elif kind == "block":
         caption = (
-            f"Fires once and then stays high: v jumps up at time {spikes[0]:.0f} and settles at "
-            f"{v_end:.2f} instead of coming back down. The current is so strong that the model is "
-            f"held in its excited state, which is called depolarisation block."
+            f"Stays high: v jumps up just after the current switches on and then settles at a "
+            f"steady raised value of {v_end:.2f} instead of coming back down. The current is so "
+            f"strong that the model is held in its excited state, which is called depolarisation block."
         )
-    elif kind == "once":
+    elif kind == "onset":
+        n = len(spikes)
         caption = (
             f"Fires once: v makes a single spike at time {spikes[0]:.0f}, just after the current "
-            f"switches on, then settles at a new resting value of {v_end:.2f} for the rest of the "
-            f"{_FHN_T:.0f} time units."
+            f"switches on, then settles at a new resting value of {v_end:.2f} for the rest "
+            f"of the {_FHN_T:.0f} time units."
+        ) if n == 1 else (
+            f"Fires {n} spikes and then stops: the last spike is at time {spikes[-1]:.0f}, and v "
+            f"then settles at {v_end:.2f} for the rest of the {_FHN_T:.0f} time units."
         )
-    elif kind == "few":
+    elif kind == "repeat":
+        late = [s for s in spikes if s > 0.5 * t[-1]]
+        if len(late) >= 2:
+            period = (late[-1] - late[0]) / (len(late) - 1)
+            gap = f", one about every {period:.0f} time units,"
+        else:
+            gap = ""
         caption = (
-            f"Fires {len(spikes)} spikes and then stops: the last spike is at time "
-            f"{spikes[-1]:.0f} and v then settles at {v_end:.2f}."
+            f"Spikes repeatedly: {len(spikes)} spikes in {_FHN_T:.0f} time units{gap} and it keeps "
+            f"going to the end of the run."
+        )
+    elif kind == "damped":
+        caption = (
+            f"Settling slowly: by the end of the run v still swings between {lo:.2f} and "
+            f"{hi:.2f}, but the swings keep shrinking, so it is heading to a steady value. "
+            f"No full spike (above 1 and back below -0.5) occurs late in the run."
         )
     else:
-        late = [s for s in spikes if s > 0.6 * t[-1]]
-        period = (late[-1] - late[0]) / (len(late) - 1)
         caption = (
-            f"Spikes repeatedly: {len(spikes)} spikes in {_FHN_T:.0f} time units, one about every "
-            f"{period:.0f} time units, and it keeps going to the end of the run."
+            f"Keeps oscillating without full spikes: late in the run v swings between {lo:.2f} "
+            f"and {hi:.2f} and never settles. These swings do not span a full spike (above 1 "
+            f"and back below -0.5)."
         )
 
     step = max(1, len(t) // _FHN_PLOT)
@@ -657,27 +698,30 @@ register(ModelRecord(
             "I", "I", "Injected current", 0.0, 2.0, 0.5, 0.01, "model units",
             "A steady input pushed into the cell, switched on at time 0. It plays the role of "
             "current injected through an electrode.",
-            "Stronger drive: from rest the model moves to one spike, then to repeated spikes, "
-            "and above about 1.43 at the default settings to one jump and a "
-            "steady high voltage with no further spikes.",
-            "Weaker drive: repeated spiking gives way to a single spike at onset, and below "
-            "about 0.15 at the default settings v does not spike at all.",
+            "Stronger drive. At the default settings the model goes from rest to one spike "
+            "(from about 0.15), to repeated spikes (from about 0.33), and above about 1.43 to one "
+            "jump and a steady high voltage with no further spikes (depolarisation block).",
+            "Weaker drive. At the default settings, coming down from depolarisation block "
+            "(above about 1.43) brings back repeated spiking; below about 0.33 only one spike "
+            "at onset is left, and below about 0.15 v does not spike at all.",
         ),
         ParamSpec(
             "a", "a", "Recovery offset", 0.7, 1.2, 0.7, 0.01, "",
             "A constant in the recovery equation that sets where the resting point lies. "
             "Larger values put rest further below threshold.",
-            "Rest moves further from threshold, so more current is needed to spike; at the "
-            "default current of 0.5, raising it to about 0.85 stops repeated spiking.",
-            "Back toward the default 0.7: rest is closer to threshold and the cell spikes "
-            "repeatedly at a lower current.",
+            "Rest moves further from threshold, so more current is needed to spike and to reach "
+            "depolarisation block; at the default current of 0.5, raising it to about 0.85 "
+            "stops repeated spiking.",
+            "Rest moves closer to threshold, so less current is needed to start spiking and "
+            "depolarisation block starts at a lower current.",
         ),
         ParamSpec(
             "b", "b", "Recovery damping", 0.5, 0.95, 0.8, 0.01, "",
             "How strongly the recovery variable w is pulled back toward its own resting level.",
-            "More current is needed to start spiking (repeated spiking starts at about 0.39 "
-            "instead of 0.33 at 0.95), and the steady high voltage of depolarisation block "
-            "now starts at a lower current, about 1.1.",
+            "More current is needed to start spiking, and depolarisation block starts at a "
+            "lower current. With the other sliders at their defaults, repeated spiking starts "
+            "near a current of 0.33 at b = 0.8 and near 0.39 at b = 0.95, and block starts near "
+            "1.43 at b = 0.8 and near 1.1 at b = 0.95.",
             "Less current is needed to spike: at 0.5 repeated spiking starts at about 0.11, "
             "and even the maximum current of 2 does not cause depolarisation block.",
         ),
@@ -697,9 +741,11 @@ register(ModelRecord(
     equation_steps=[
         EquationStep(
             r"\frac{dv}{dt} = v - \frac{v^3}{3}",
-            "Start with the voltage-like variable v alone. Its rate of change, dv/dt, is a cubic: "
-            "small pushes die away, but once v passes a threshold it races up on its own. "
-            "This is the fast upstroke of a spike.",
+            "Start with the voltage-like variable v alone. Its rate of change, dv/dt, is a cubic. "
+            "On its own, v runs away from 0 and settles at a low value or a high value (minus or "
+            "plus the square root of 3), so it can switch quickly between low and high. This "
+            "fast switch becomes the upstroke of a spike, but a threshold, a return to rest and "
+            "repeated firing only appear once the slow variable w is coupled in below.",
         ),
         EquationStep(
             r"\frac{dv}{dt} = v - \frac{v^3}{3} - w + I",
@@ -758,8 +804,11 @@ register(ModelRecord(
         "depolarisation block.\n\n"
         "**Numerics on this page.**  Fourth-order Runge-Kutta with step 0.05 over 800 time "
         "units, starting from the zero-current rest point. Spikes are counted when v rises above "
-        "1 and re-armed when v falls below -0.5. Repeated spiking means at least two spikes in "
-        "the last 40% of the run. Over a grid of all four sliders these labels match a run at "
+        "1 and re-armed when v falls below -0.5. The label comes from the last quarter of the "
+        "run: if v varies by less than 0.01 there, the model has settled (low: rest or spikes at "
+        "onset only; high: depolarisation block); otherwise, it is repeated spiking if a full spike occurs in "
+        "that window, slow settling if the swings are still shrinking, and an oscillation "
+        "without full spikes if they are not. Over a grid of all four sliders these labels match a run at "
         "half the step and a run three times as long.\n\n"
         "**Fitting and identifiability.**  The model is qualitative, so it is rarely fitted to "
         "recordings. With rescaled time and voltage, many (a, b, tau) combinations give the same "
@@ -855,7 +904,8 @@ def _later_sim(params):
     p_never = float(ndtr(-mu / sigma))
     caption = (
         f"The median reaction time is {1000 * median_s:.0f} ms (threshold distance divided by "
-        f"mean rate): half of all trials respond sooner than this."
+        f"mean rate): half of all trials respond sooner than this, counting any trial that never "
+        f"responds as slower than every response."
     )
     r10 = mu - _Z90 * sigma
     if r10 > 0:
@@ -866,7 +916,8 @@ def _later_sim(params):
     if p_never >= 0.001:
         caption += (
             f" On {100 * p_never:.1f}% of trials the rate drawn is below zero, so the signal never "
-            f"reaches threshold; those trials are not in the curve."
+            f"reaches threshold; those trials are not in the curve, so its area is "
+            f"{100 * (1 - p_never):.1f}% rather than 100%."
         )
     return {"x": x_ms, "y": y, "caption": caption}
 
@@ -905,9 +956,11 @@ register(ModelRecord(
             "sigma", "σ", "Rate spread (SD)", 0.1, 3.0, 1.0, 0.1, "per s",
             "How much the rate varies from trial to trial: the standard deviation of the "
             "normal distribution the rate is drawn from.",
-            "The curve gets wider and its right tail much longer; the median stays the same. "
-            "At large values some trials get a rate below zero and never respond.",
-            "The curve gets narrower and more symmetric around the median, which does not move.",
+            "Rates spread out in both directions, so there are more very fast responses, more "
+            "very slow ones and, at large values, more trials whose rate is below zero and never "
+            "respond. The median over all trials stays the same.",
+            "Rates cluster around the mean, so the curve narrows around the median, which does "
+            "not move, and fewer trials fail to respond.",
         ),
         ParamSpec(
             "theta", "θ", "Threshold distance", 0.5, 2.0, 1.0, 0.05, "",
@@ -929,9 +982,10 @@ register(ModelRecord(
             "straight line at rate r.",
         ),
         EquationStep(
-            r"T = \frac{\theta}{r}",
+            r"T = \frac{\theta}{r} \quad (r > 0)",
             "The response happens when S reaches the threshold distance theta. So the reaction "
-            "time T is distance divided by rate.",
+            "time T is distance divided by rate. If the rate is zero or below, S never reaches "
+            "threshold and there is no response.",
         ),
         EquationStep(
             r"r \sim \mathcal{N}(\mu, \sigma^2)",
@@ -940,15 +994,17 @@ register(ModelRecord(
         ),
         EquationStep(
             r"f(T) = \frac{\theta}{T^2\,\sigma\sqrt{2\pi}} \exp\!\left[-\frac{(\theta/T - \mu)^2}{2\sigma^2}\right]",
-            "Turning the normal rate into a time gives this density, which is what the chart "
-            "shows. Because T is theta divided by r, slow rates give very long times and the "
-            "curve has a long right tail.",
+            "Turning the positive rates into times gives this density for T > 0, which is what "
+            "the chart shows. Its total area is Phi(mu/sigma), the share of trials with a "
+            "positive rate, not 1. Because T is theta divided by r, slow rates give very long "
+            "times and the curve has a long right tail.",
         ),
         EquationStep(
             r"\operatorname{median}(T) = \frac{\theta}{\mu}, \qquad \frac{1}{T} \sim \mathcal{N}\!\left(\frac{\mu}{\theta}, \frac{\sigma^2}{\theta^2}\right)",
-            "Half the rates are above mu, so the median time is theta over mu. The reciprocal of "
-            "reaction time (the promptness) is normal, which gives a straight line on a "
-            "reciprobit plot.",
+            "Half of all rates are above mu, so half of all trials respond before theta over mu; "
+            "this is the median over all trials, counting non-responses as slowest. The "
+            "reciprocal of reaction time (the promptness, which is 0 or below for a "
+            "non-response) is normal, which gives a straight line on a reciprobit plot.",
         ),
     ],
     assumptions=[
@@ -969,9 +1025,9 @@ register(ModelRecord(
         },
         {
             "q": "If you raise only the Rate spread (SD), what happens to the median?",
-            "a": "Nothing. The median is theta divided by mu and does not depend on sigma. The "
-                 "curve gets wider and its slow tail longer, but half the trials still respond "
-                 "within the same time.",
+            "a": "Nothing. The median over all trials is theta divided by mu and does not depend "
+                 "on sigma. The curve gets wider, with more very fast and very slow responses, but "
+                 "half of all trials still respond within the same time.",
         },
         {
             "q": "Why is the distribution skewed to the right when the rate is a symmetric bell?",
@@ -981,18 +1037,24 @@ register(ModelRecord(
         },
     ],
     expert=(
-        "**Derivation.**  If r ~ N(mu, sigma^2) and T = theta / r, then 1/T ~ N(mu/theta, "
-        "sigma^2/theta^2). Changing variables gives the density shown. Because promptness 1/T is "
+        "**Derivation.**  If r ~ N(mu, sigma^2) and T = theta / r for r > 0, then promptness "
+        "1/T = r/theta ~ N(mu/theta, sigma^2/theta^2), where values of 0 or below mean no "
+        "response (T infinite). Changing variables gives the density shown for T > 0; it "
+        "integrates to Phi(mu/sigma), and the median over all trials is theta/mu. Because promptness 1/T is "
         "normal, plotting cumulative probability on a probit scale against -1/T (the reciprobit "
-        "plot) gives a straight line. A change in mu shifts the line sideways and a change in "
-        "theta swivels it about the point of infinite time (Carpenter & Williams, 1995).\n\n"
+        "plot) gives a straight line. Its slope is theta/sigma and its intercept at "
+        "infinite time is mu/sigma. With sigma held fixed, a change in mu shifts the line "
+        "sideways and a change in theta swivels it about the point of infinite time "
+        "(Carpenter & Williams, 1995).\n\n"
         "**Fitting.**  Fit by maximum likelihood on 1/T: the promptness mean estimates mu/theta "
         "and its standard deviation estimates sigma/theta. Include a fixed non-decision delay "
         "if needed, and treat trials with no response as censored.\n\n"
         "**Identifiability.**  Only the ratios mu/theta and sigma/theta are identifiable from "
         "reaction times alone: doubling all three parameters gives the same distribution. "
-        "Researchers usually fix theta (or sigma) and estimate the rest. Whether an effect "
-        "acts through mu or theta is read from whether the reciprobit line shifts or swivels.\n\n"
+        "Researchers usually fix theta (or sigma) and estimate the rest. Telling a rate change "
+        "from a threshold change therefore needs a constraint across conditions, such as a "
+        "shared sigma: then a pure mu change shifts the reciprobit line and a pure theta change "
+        "swivels it.\n\n"
         "**Variants.**  An extra early component with a large rate spread for express "
         "responses; races between several LATER units for choice tasks; and links to "
         "Bayesian decision making, where the start level reflects prior probability."
@@ -1015,8 +1077,9 @@ register(ModelRecord(
         "what_for": (
             "You use this model to describe the whole distribution of reaction times, not just the "
             "average. It says each response comes from a signal rising in a straight line to a "
-            "threshold, at a rate that varies from trial to trial. Fitted to data, it tells you "
-            "whether a condition changed the rate of rise or the threshold."
+            "threshold, at a rate that varies from trial to trial. Fitted across conditions with "
+            "the rate spread assumed equal, it can tell you whether a condition changed the rate "
+            "of rise or the threshold."
         ),
         "read_chart": (
             "The x axis is reaction time in milliseconds. The y axis is how common each reaction "
@@ -1037,9 +1100,10 @@ register(ModelRecord(
         "in_a_study": (
             "You need many reaction times per condition, ideally a few hundred, for example "
             "saccade latencies to a target that appears at an unpredictable moment. Plot them on a "
-            "reciprobit plot (cumulative probability against minus one over reaction time). Fit "
-            "the mean and spread of the rate with the threshold fixed, and check whether conditions "
-            "shift the line (a rate change) or swivel it (a threshold change)."
+            "reciprobit plot (cumulative probability against minus one over reaction time). Reaction "
+            "times alone only fix the mean and spread of the rate relative to the threshold, so "
+            "add a constraint across conditions, usually a shared rate spread. Then a line that "
+            "shifts sideways points to a rate change, and one that swivels points to a threshold change."
         ),
         "common_mistake": (
             "Comparing only mean reaction times between conditions. Two conditions can have the "
