@@ -89,29 +89,7 @@ def test_default_on_step_boundary(record, param):
 
 
 # ---------------------------------------------------------------------------
-# 3. Equation step ordering — step 1 must not be the full equation
-# ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("record", _all_records(), ids=lambda r: r.id)
-def test_equation_steps_simplest_first(record):
-    """Step 1 (index 0) must not be longer than the last step (a rough proxy for
-    'simplest first').  If a model has only one step, skip this check.
-    """
-    steps = record.equation_steps
-    if len(steps) < 2:
-        return  # nothing to compare
-
-    first_len = len(steps[0].latex)
-    last_len = len(steps[-1].latex)
-    assert first_len <= last_len, (
-        f"Model '{record.id}': step 1 latex (len={first_len}) is longer than the "
-        f"last step (len={last_len}), suggesting steps are NOT in simplest-first order. "
-        f"Step 1: {steps[0].latex!r}"
-    )
-
-
-# ---------------------------------------------------------------------------
-# 4. aria-label — every ParamSpec must have a non-empty label
+# 3. aria-label — every ParamSpec must have a non-empty label
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize(

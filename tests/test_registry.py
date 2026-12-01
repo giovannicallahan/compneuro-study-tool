@@ -170,6 +170,118 @@ class TestSimulateNoNaN:
             f"{record.id}@{mode}: simulate returned Inf values."
 
 
+# ---------------------------------------------------------------------------
+# CogViz param min/max/default match
+# ---------------------------------------------------------------------------
+
+# Ground truth from reference/cogviz_models_extract.py
+_COGVIZ_PARAM_SPEC = {
+    "psychometric": {
+        "alpha": (-50.0, 50.0, 5.0),
+        "beta": (0.1, 20.0, 1.5),
+        "gamma": (0.0, 0.5, 0.5),
+        "lapse": (0.0, 0.1, 0.02),
+    },
+    "sdt_2afc": {
+        "s": (0.05, 5.0, 0.5),
+    },
+    "weber_fechner": {
+        "k": (0.1, 50.0, 10.0),
+        "x0": (0.1, 50.0, 1.0),
+    },
+    "stevens_power": {
+        "k": (0.01, 10.0, 1.0),
+        "n": (0.1, 3.5, 0.67),
+    },
+    "softmax_choice": {
+        "tau": (0.05, 20.0, 1.0),
+        "b": (-10.0, 10.0, 0.0),
+    },
+    "hyperbolic_discount": {
+        "A": (0.0, 1000.0, 100.0),
+        "k": (0.001, 2.0, 0.05),
+    },
+    "exponential_discount": {
+        "A": (0.0, 1000.0, 100.0),
+        "k": (0.001, 2.0, 0.05),
+    },
+    "prospect_value": {
+        "alpha": (0.1, 1.0, 0.88),
+        "beta": (0.1, 1.0, 0.88),
+        "lam": (1.0, 5.0, 2.25),
+    },
+    "hick_hyman": {
+        "a": (0.0, 1000.0, 200.0),
+        "b": (0.0, 500.0, 150.0),
+    },
+    "fitts_law": {
+        "a": (0.0, 1000.0, 100.0),
+        "b": (0.0, 500.0, 150.0),
+        "W": (0.1, 100.0, 2.0),
+    },
+    "speed_accuracy": {
+        "lam": (0.0, 5.0, 3.0),
+        "beta": (0.1, 20.0, 3.0),
+        "delta": (0.0, 1.0, 0.3),
+    },
+    "effort_discount": {
+        "R": (0.0, 1000.0, 100.0),
+        "k": (0.0, 10.0, 1.0),
+    },
+    "rescorla_wagner": {
+        "lam": (0.0, 100.0, 100.0),
+        "ab": (0.01, 1.0, 0.2),
+    },
+    "ebbinghaus_savings": {
+        "k": (0.1, 10.0, 1.84),
+        "c": (0.5, 3.0, 1.25),
+    },
+    "practice_power": {
+        "a": (0.0, 2000.0, 300.0),
+        "b": (0.0, 5000.0, 1000.0),
+        "c": (0.01, 2.0, 0.5),
+    },
+    "ddm_accuracy": {
+        "A": (0.1, 3.0, 0.8),
+        "k": (0.1, 30.0, 10.0),
+    },
+    "ddm_rt": {
+        "A": (0.1, 3.0, 0.8),
+        "k": (0.1, 30.0, 10.0),
+        "TR": (0.0, 1.0, 0.35),
+    },
+}
+
+_TOL_PARAM = 1e-9
+
+
+class TestCogVizParamSpec:
+    """Every CogViz model's param min/max/default must match the reference extract."""
+
+    @pytest.mark.parametrize(
+        "model_id,param_name",
+        [(mid, pname) for mid, pmap in _COGVIZ_PARAM_SPEC.items() for pname in pmap],
+        ids=lambda x: f"{x[0]}/{x[1]}" if isinstance(x, tuple) else str(x),
+    )
+    def test_param_min_max_default(self, model_id, param_name):
+        record = reg.get(model_id)
+        assert record is not None, f"Model '{model_id}' not registered."
+        param = next((p for p in record.params if p.name == param_name), None)
+        assert param is not None, (
+            f"Model '{model_id}' has no param named '{param_name}'."
+        )
+        exp_min, exp_max, exp_default = _COGVIZ_PARAM_SPEC[model_id][param_name]
+        assert abs(param.min - exp_min) < _TOL_PARAM, (
+            f"{model_id}/{param_name}: min={param.min} expected {exp_min}"
+        )
+        assert abs(param.max - exp_max) < _TOL_PARAM, (
+            f"{model_id}/{param_name}: max={param.max} expected {exp_max}"
+        )
+        assert abs(param.default - exp_default) < _TOL_PARAM, (
+            f"{model_id}/{param_name}: default={param.default} expected {exp_default}"
+        )
+
+
 class TestCogVizEvaluatorMatch:
     """Each CogViz model's simulate() must match the reference evaluator at default params."""
 

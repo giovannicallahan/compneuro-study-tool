@@ -290,7 +290,7 @@ register(ModelRecord(
         "the final classification linear."
     ),
     params=[
-        ParamSpec("lr", "α", "Learning rate", 0.001, 1.0, 0.1, 0.005, "",
+        ParamSpec("lr", "α", "Learning rate", 0.001, 1.0, 0.1, 0.001, "",
                   "Step size for gradient descent.", "Faster learning, but risk of oscillation."),
         ParamSpec("n_epochs", "N", "Epochs", 100, 5000, 2000, 100, "",
                   "Training steps on the XOR dataset.", "More training — loss generally falls further."),
@@ -708,7 +708,7 @@ register(ModelRecord(
                   "How much I suppresses E.", "Stronger inhibition of E — oscillation frequency may change."),
         ParamSpec("c_ii", "c_II", "I→I coupling", 0.0, 20.0, 11.0, 0.5, "",
                   "Recurrent inhibition strength.", "More I self-inhibition — inhibitory population is less stable."),
-        ParamSpec("I_e", "I_E", "External drive to E", 0.0, 3.0, 1.25, 0.1, "",
+        ParamSpec("I_e", "I_E", "External drive to E", 0.0, 3.0, 1.25, 0.05, "",
                   "External input to the excitatory population.", "Stronger drive — higher baseline activity."),
     ],
     simulate=_ds_sim_wc,
@@ -857,7 +857,7 @@ register(ModelRecord(
         "how fast and in what direction you are moving (process model) to estimate your true position."
     ),
     params=[
-        ParamSpec("Q", "Q", "Process noise", 0.01, 5.0, 0.5, 0.05, "",
+        ParamSpec("Q", "Q", "Process noise", 0.01, 5.0, 0.5, 0.01, "",
                   "How much the hidden state changes unpredictably between steps.",
                   "More process noise — the filter trusts observations more (K rises)."),
         ParamSpec("R", "R", "Observation noise", 0.1, 10.0, 2.0, 0.1, "",
@@ -1218,7 +1218,7 @@ register(ModelRecord(
     params=[
         ParamSpec("alpha_v", "α_V", "Critic learning rate", 0.01, 0.5, 0.1, 0.01, "",
                   "How fast the value function (critic) updates.", "Faster V convergence."),
-        ParamSpec("alpha_pi", "α_π", "Actor learning rate", 0.001, 0.2, 0.05, 0.005, "",
+        ParamSpec("alpha_pi", "α_π", "Actor learning rate", 0.001, 0.2, 0.05, 0.001, "",
                   "How fast the policy (actor) updates.", "Faster policy improvement."),
         ParamSpec("gamma", "γ", "Discount factor", 0.5, 1.0, 0.9, 0.05, "",
                   "Future reward discounting.", "Higher value estimates across the state space."),

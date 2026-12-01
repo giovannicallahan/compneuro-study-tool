@@ -59,9 +59,9 @@ def _psych_sim(params):
     ys = np.array([_psych_eval(float(xi), params) for xi in xs])
     mid_p = _psych_eval(float(alpha), params)
     caption = (
-        f"Threshold α = {alpha:.1f}  |  spread β = {beta:.2g}  |  "
-        f"P(midpoint) = {mid_p:.2f}  (floor {params['gamma']:.2f}, "
-        f"ceiling {1 - params['lapse']:.2f})"
+        f"The curve crosses its halfway point at a stimulus level of {alpha:.1f} "
+        f"and rises from {params['gamma']*100:.0f}% to {(1 - params['lapse'])*100:.0f}% correct "
+        f"over a range of about {4*beta:.1f} intensity units."
     )
     return {"x": xs, "y": ys, "caption": caption}
 
@@ -210,8 +210,8 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _sdt_eval, 0, 10,
         caption_fn=lambda p, ys: (
-            f"d' = {p['s']:.2g} × x  |  "
-            f"P(correct) at x = 5: {_sdt_eval(5.0, p):.2f}"
+            f"At a signal strength of 5 the model predicts {_sdt_eval(5.0, p)*100:.0f}% correct, "
+            f"with accuracy improving by {p['s']:.2g} d-prime units per unit of signal."
         ),
     ),
     x_label="Signal strength",
@@ -304,7 +304,7 @@ register(ModelRecord(
         "This compressive relationship is what Weber–Fechner describes."
     ),
     params=[
-        ParamSpec("k", "k", "Scale", 0.1, 50, 10.0, 0.5, "",
+        ParamSpec("k", "k", "Scale", 0.1, 50, 10.0, 0.1, "",
                   "Number of sensation units added per natural-log unit of intensity.",
                   "The whole curve stretches upward — the same physical intensity feels stronger."),
         ParamSpec("x0", "x₀", "Absolute threshold", 0.1, 50, 1.0, 0.1, "",
@@ -314,8 +314,9 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _wf_eval, 0, 100,
         caption_fn=lambda p, ys: (
-            f"ψ(100) = {_wf_eval(100, p):.2f}  |  "
-            f"k = {p['k']:.3g}, threshold x₀ = {p['x0']:.2g}"
+            f"At a stimulus 100 times the threshold the model predicts a sensation of "
+            f"{_wf_eval(100, p):.1f} units; the curve flattens because each ten-fold increase "
+            f"in intensity adds the same fixed amount ({p['k']:.2g} units)."
         ),
     ),
     x_label="Stimulus intensity",
@@ -415,18 +416,19 @@ register(ModelRecord(
         "feels much larger."
     ),
     params=[
-        ParamSpec("k", "k", "Scale", 0.01, 10, 1.0, 0.05, "",
+        ParamSpec("k", "k", "Scale", 0.01, 10, 1.0, 0.01, "",
                   "Overall scale of the judgements; sets the height of the curve.",
                   "The whole curve shifts upward — all magnitudes are judged larger."),
-        ParamSpec("n", "n", "Exponent", 0.1, 3.5, 0.67, 0.05, "",
+        ParamSpec("n", "n", "Exponent", 0.1, 3.5, 0.67, 0.01, "",
                   "Below 1: compressive (diminishing returns). Above 1: expansive (accelerating).",
                   "The curve bends upward more steeply — small physical changes produce large perceived changes."),
     ],
     simulate=_xy_simulate(
         _stevens_eval, 0, 10,
         caption_fn=lambda p, ys: (
-            f"ψ(10) = {_stevens_eval(10, p):.3g}  |  "
-            f"n = {p['n']:.2g} ({'compressive' if p['n'] < 1 else 'expansive' if p['n'] > 1 else 'linear'})"
+            f"At the highest intensity shown the perceived magnitude is {_stevens_eval(10, p):.2g} units; "
+            f"doubling physical intensity multiplies perceived magnitude by {2**p['n']:.2f} "
+            f"({'compressive' if p['n'] < 1 else 'expansive' if p['n'] > 1 else 'linear'})."
         ),
     ),
     x_label="Stimulus intensity",
@@ -528,7 +530,9 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _softmax_eval, -10, 10,
         caption_fn=lambda p, ys: (
-            f"P(x=0) = {_softmax_eval(0, p):.3f}  |  τ = {p['tau']:.2g}"
+            f"When both options have the same value the probability of choosing either is "
+            f"{_softmax_eval(p['b'], p)*100:.0f}%; at a value advantage of 5 it rises to "
+            f"{_softmax_eval(p['b']+5, p)*100:.0f}%."
         ),
     ),
     x_label="Value difference (A − B)",
@@ -627,16 +631,15 @@ register(ModelRecord(
         ParamSpec("A", "A", "Reward amount", 0, 1000, 100.0, 5.0, "",
                   "The value of the reward if received immediately (no waiting).",
                   "The whole curve shifts up — all delayed values are larger."),
-        ParamSpec("k", "k", "Discount rate", 0.001, 2, 0.05, 0.005, "",
+        ParamSpec("k", "k", "Discount rate", 0.001, 2, 0.05, 0.001, "",
                   "How steeply value falls with delay; higher = more impulsive.",
                   "Value drops faster — even short delays sharply reduce subjective worth."),
     ],
     simulate=_xy_simulate(
         _hyp_eval, 0, 100,
         caption_fn=lambda p, ys: (
-            f"V(0) = {p['A']:.2g}  |  "
-            f"half-life = {1/p['k']:.1f} delay units  |  "
-            f"V(50) = {_hyp_eval(50, p):.3f}"
+            f"The reward loses half its value after a delay of {1/p['k']:.1f} units; "
+            f"at a delay of 50 it is worth {_hyp_eval(50, p):.1f} out of {p['A']:.0f}."
         ),
     ),
     x_label="Delay",
@@ -739,16 +742,15 @@ register(ModelRecord(
         ParamSpec("A", "A", "Reward amount", 0, 1000, 100.0, 5.0, "",
                   "Value if received immediately.",
                   "The curve scales up — all delayed values are larger."),
-        ParamSpec("k", "k", "Discount rate", 0.001, 2, 0.05, 0.005, "",
+        ParamSpec("k", "k", "Discount rate", 0.001, 2, 0.05, 0.001, "",
                   "Proportional loss of value per unit delay.",
                   "Value falls faster — a constant-rate steepening."),
     ],
     simulate=_xy_simulate(
         _exp_disc_eval, 0, 100,
         caption_fn=lambda p, ys: (
-            f"V(0) = {p['A']:.2g}  |  "
-            f"half-life = {math.log(2)/p['k']:.1f} delay units  |  "
-            f"V(50) = {_exp_disc_eval(50, p):.3f}"
+            f"Value falls by half every {math.log(2)/p['k']:.1f} delay units; "
+            f"at a delay of 50 the reward is worth {_exp_disc_eval(50, p):.1f} out of {p['A']:.0f}."
         ),
     ),
     x_label="Delay",
@@ -847,9 +849,9 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _prospect_eval, -100, 100,
         caption_fn=lambda p, ys: (
-            f"v(50) = {_prospect_eval(50, p):.2f}  |  "
-            f"v(-50) = {_prospect_eval(-50, p):.2f}  |  "
-            f"λ = {p['lam']:.2g}"
+            f"A gain of 50 is worth {_prospect_eval(50, p):.1f} value units, "
+            f"while a loss of 50 feels {abs(_prospect_eval(-50, p))/_prospect_eval(50, p):.1f} times worse "
+            f"({abs(_prospect_eval(-50, p)):.1f} units), showing loss aversion."
         ),
     ),
     x_label="Outcome relative to reference point",
@@ -956,9 +958,9 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _hick_eval, 1, 10,
         caption_fn=lambda p, ys: (
-            f"RT(1 choice) = {_hick_eval(1, p):.0f} ms  |  "
-            f"RT(8 choices) = {_hick_eval(8, p):.0f} ms  |  "
-            f"b = {p['b']:.0f} ms/bit"
+            f"With 1 alternative reaction time is {_hick_eval(1, p):.0f} ms; "
+            f"with 8 alternatives it rises to {_hick_eval(8, p):.0f} ms, "
+            f"adding {p['b']:.0f} ms for each additional bit of information."
         ),
     ),
     x_label="Number of alternatives",
@@ -1065,9 +1067,9 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _fitts_eval, 0, 50,
         caption_fn=lambda p, ys: (
-            f"MT(ID=0) = {_fitts_eval(0, p):.0f} ms  |  "
-            f"MT(ID=5) = {_fitts_eval(5, p):.0f} ms  |  "
-            f"a = {p['a']:.0f}, b = {p['b']:.0f} ms/bit"
+            f"At the target width shown, a movement to distance 10 takes {_fitts_eval(10, p):.0f} ms "
+            f"and to distance 40 takes {_fitts_eval(40, p):.0f} ms; "
+            f"the increase per bit of difficulty is {p['b']:.0f} ms."
         ),
     ),
     x_label="Distance to target",
@@ -1175,9 +1177,9 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _sat_eval, 0, 3,
         caption_fn=lambda p, ys: (
-            f"Accuracy at t=1 s: {_sat_eval(1.0, p):.2f}  |  "
-            f"λ = {p['lam']:.2g}  |  "
-            f"asymptote β = {p['beta']:.2g}"
+            f"Information first becomes available at {p['delta']:.2f} s; "
+            f"accuracy at 1 second is {_sat_eval(1.0, p):.2f} d-prime, "
+            f"rising toward a ceiling of {p['lam']:.2g} d-prime with unlimited time."
         ),
     ),
     x_label="Processing time (s)",
@@ -1278,8 +1280,10 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _effort_eval, 0, 10,
         caption_fn=lambda p, ys: (
-            f"V(5 effort) = {_effort_eval(5, p):.3f}  |  "
-            f"k = {p['k']:.2g}  |  reward R = {p['R']:.2g}"
+            f"At an effort level of 5, the reward is worth {_effort_eval(5, p):.1f} out of {p['R']:.0f}; "
+            f"effort stops being worthwhile above a level of {(p['R']/p['k'])**0.5:.1f}."
+            if p['k'] > 0 else
+            f"With zero effort sensitivity the reward keeps its full value of {p['R']:.0f} at any effort."
         ),
     ),
     x_label="Effort level",
@@ -1376,8 +1380,8 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _rw_eval, 0, 30,
         caption_fn=lambda p, ys: (
-            f"V converges to ≈ {ys[-1]:.2f}  |  "
-            f"λ (reward) = {p['lam']:.2g}  |  α = {p['ab']:.2g}"
+            f"After 30 trials associative strength reaches {ys[-1]:.1f} out of a maximum of {p['lam']:.0f}, "
+            f"with each trial absorbing {p['ab']*100:.0f}% of the remaining gap to that maximum."
         ),
     ),
     x_label="Trial",
@@ -1467,7 +1471,7 @@ register(ModelRecord(
         "the first few hours, then slowly over days and weeks."
     ),
     params=[
-        ParamSpec("k", "k", "Scale", 0.1, 10, 1.84, 0.05, "",
+        ParamSpec("k", "k", "Scale", 0.1, 10, 1.84, 0.02, "",
                   "Ebbinghaus's fitted value was 1.84.",
                   "The whole curve shifts up — more is retained at all intervals."),
         ParamSpec("c", "c", "Exponent", 0.5, 3, 1.25, 0.05, "",
@@ -1477,9 +1481,8 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _ebb_eval, 1, 44640,
         caption_fn=lambda p, ys: (
-            f"Retention at 1 day: {_ebb_eval(1440, p):.0%}  |  "
-            f"at 1 week: {_ebb_eval(10080, p):.0%}  |  "
-            f"k = {p['k']:.2g}"
+            f"After one day {_ebb_eval(1440, p):.0%} of the original learning is retained as savings; "
+            f"after one week that falls to {_ebb_eval(10080, p):.0%}."
         ),
     ),
     x_label="Minutes since learning",
@@ -1584,9 +1587,9 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _practice_eval, 1, 100,
         caption_fn=lambda p, ys: (
-            f"T(1) = {_practice_eval(1, p):.1f}  |  "
-            f"T(100) = {_practice_eval(100, p):.1f}  |  "
-            f"power c = {p['c']:.2g}"
+            f"On trial 1 the response time is {_practice_eval(1, p):.0f} ms; "
+            f"after 100 trials it falls to {_practice_eval(100, p):.0f} ms, "
+            f"approaching a floor of {p['a']:.0f} ms with extended practice."
         ),
     ),
     x_label="Practice trials",
@@ -1684,15 +1687,15 @@ register(ModelRecord(
         ParamSpec("A", "A", "Bound", 0.1, 3.0, 0.8, 0.05, "",
                   "Distance from starting point to each decision boundary; higher = more cautious.",
                   "Accuracy rises — a higher threshold means more evidence is collected before deciding."),
-        ParamSpec("k", "k", "Sensitivity", 0.1, 30.0, 10.0, 0.5, "",
+        ParamSpec("k", "k", "Sensitivity", 0.1, 30.0, 10.0, 0.1, "",
                   "Drift rate per unit of signal strength.",
                   "Accuracy rises more steeply with signal strength."),
     ],
     simulate=_xy_simulate(
         _ddm_acc_eval, 0, 0.5,
         caption_fn=lambda p, ys: (
-            f"P(correct) at x=0.5: {_ddm_acc_eval(0.5, p):.2f}  |  "
-            f"A = {p['A']:.2g}, k = {p['k']:.2g}"
+            f"At the strongest signal shown accuracy is {_ddm_acc_eval(0.5, p)*100:.0f}% correct; "
+            f"increasing the bound from {p['A']:.2g} would raise accuracy but slow responding."
         ),
     ),
     x_label="Signal strength",
@@ -1801,7 +1804,7 @@ register(ModelRecord(
         ParamSpec("A", "A", "Bound", 0.1, 3.0, 0.8, 0.05, "",
                   "Distance from starting point to each decision boundary.",
                   "RT rises — more evidence is collected before deciding."),
-        ParamSpec("k", "k", "Sensitivity", 0.0, 30.0, 10.0, 0.5, "",
+        ParamSpec("k", "k", "Sensitivity", 0.1, 30.0, 10.0, 0.1, "",
                   "Drift rate per unit of signal strength.",
                   "RT falls more steeply — strong signals are processed quickly."),
         ParamSpec("TR", "T_R", "Non-decision time", 0, 1.0, 0.35, 0.01, "s",
@@ -1811,8 +1814,8 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _ddm_rt_eval, 0, 0.5,
         caption_fn=lambda p, ys: (
-            f"Mean RT at x=0.5: {_ddm_rt_eval(0.5, p):.3f} s  |  "
-            f"RT floor (T_R) = {p['TR']:.2f} s"
+            f"At the strongest signal shown mean reaction time is {_ddm_rt_eval(0.5, p)*1000:.0f} ms; "
+            f"the floor set by encoding and motor time alone is {p['TR']*1000:.0f} ms."
         ),
     ),
     x_label="Signal strength",
