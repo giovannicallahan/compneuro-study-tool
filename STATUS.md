@@ -189,3 +189,21 @@ Still open, in this order:
 
 Efficiency: one whole-file edit per file (the caption work took 5 separate edits of
 `cogviz_models.py`); check parameter names in the record before writing code that uses them.
+
+## Reviewer notes after commit 4d84f2e (823 tests pass; browser-checked ddm_rt)
+
+Verified in a browser: page renders, caption sentence shows, no console errors, dash_ace not
+loaded, light/dark toggle changes the page, Advanced switch works, no horizontal scroll at 375 px.
+
+Next chat, in order (one commit per item, pytest green each time):
+1. **Chart ignores the theme.** In light mode the Plotly figure keeps its dark background.
+   Make the figure callback take `theme-store` as an Input and use a light or dark template
+   (paper/plot background, font and grid colours from the same CSS tokens). Test: figure
+   layout differs between the two themes.
+2. **375 px layout.** Text column is 283 px wide: 15 px gutter on the left, 77 px unused on the
+   right. Make both gutters 16 px. Reduce the empty gap between sliders (about 60 px now).
+3. Slider captions: a sentence for moves below the default as well as above (old item 4).
+4. Remove the "Legacy modules" nav group, the four legacy pages and their callbacks (old item 5);
+   keep nothing that the registry pages already cover.
+After that, later chats: merge `presets.py` into records; in-depth "how to use this model" guide
+section per model; 3D views where a third parameter axis helps; new models in batches of 4.
