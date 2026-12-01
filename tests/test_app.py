@@ -105,3 +105,28 @@ def test_every_model_page_builds():
         + "\n".join(errors)
     )
     assert ids_checked > 0, "No models are registered — something is wrong with the registry import."
+
+
+# ---------------------------------------------------------------------------
+# 4: Figure layout differs between light and dark themes
+# ---------------------------------------------------------------------------
+
+def test_figure_layout_differs_between_themes():
+    """The figure callback must produce different paper_bgcolor for 'dark' vs 'light'."""
+    from components.dark_theme import apply_theme
+    import plotly.graph_objects as go
+
+    fig_dark = go.Figure()
+    apply_theme(fig_dark, "dark")
+
+    fig_light = go.Figure()
+    apply_theme(fig_light, "light")
+
+    dark_bg = fig_dark.layout.paper_bgcolor
+    light_bg = fig_light.layout.paper_bgcolor
+
+    assert dark_bg != light_bg, (
+        f"paper_bgcolor is the same for dark ({dark_bg!r}) and light ({light_bg!r}) themes"
+    )
+    assert dark_bg == "#161b22", f"Expected dark paper_bgcolor '#161b22', got {dark_bg!r}"
+    assert light_bg == "#ffffff", f"Expected light paper_bgcolor '#ffffff', got {light_bg!r}"

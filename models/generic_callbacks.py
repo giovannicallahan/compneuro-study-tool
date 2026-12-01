@@ -19,7 +19,7 @@ import numpy as np
 import plotly.graph_objects as go
 from dash import Input, Output, State, ctx, no_update
 
-from components.dark_theme import apply_dark
+from components.dark_theme import apply_theme
 from models.generic_layout import _fmt
 from models.registry import get, all_records, default_params
 
@@ -51,17 +51,21 @@ def _make_figure_callback(app, record) -> None:
         Output(f"model-fig-{model_id}", "figure"),
         Output(f"model-fig-caption-{model_id}", "children"),
         [Input(sid, "value") for sid in slider_ids],
+        Input("theme-store", "data"),
         prevent_initial_call=False,
     )
-    def _update_fig(*slider_values, _record=record):
+    def _update_fig(*args, _record=record):
+        # Last positional arg is the theme; the rest are slider values.
+        theme = args[-1] or "dark"
+        slider_values = args[:-1]
         params = {p.name: v for p, v in zip(_record.params, slider_values)}
         try:
             data = _record.simulate(params)
         except Exception as exc:
             fig = go.Figure()
-            apply_dark(fig, height=320,
-                       xaxis_title=_record.x_label,
-                       yaxis_title=_record.y_label)
+            apply_theme(fig, theme, height=320,
+                        xaxis_title=_record.x_label,
+                        yaxis_title=_record.y_label)
             return fig, f"Simulation error: {exc}"
 
         x = np.asarray(data.get("x", []))
@@ -84,9 +88,9 @@ def _make_figure_callback(app, record) -> None:
                 line=dict(color=_C[0], width=2.5),
             ))
 
-        apply_dark(fig, height=340,
-                   xaxis_title=_record.x_label,
-                   yaxis_title=_record.y_label)
+        apply_theme(fig, theme, height=340,
+                    xaxis_title=_record.x_label,
+                    yaxis_title=_record.y_label)
 
         return fig, data.get("caption", "")
 
