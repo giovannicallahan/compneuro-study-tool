@@ -16,9 +16,10 @@ GUIDES: dict[str, dict] = {
             "of the curve."
         ),
         "try_this": [
-            "Click the Yes/No task preset. The bottom of the curve drops from 50% to 0%, because "
-            "in a yes/no task there is no free 50% from guessing. At the threshold of 5, the chance "
-            "of a correct answer falls from about 74% to about 49%.",
+            "Click the Yes/No task preset. The bottom of the curve drops from 50% to 0%. In a "
+            "yes/no detection task the curve shows how often the person says yes, I noticed it, "
+            "and with no false alarms that starts at 0 for very weak stimuli. At the threshold of "
+            "5 the value falls from about 74% to about 49%.",
             "Click Broad spread. The x axis widens from -5 to 15 out to about -19 to 29 so the whole "
             "rise still fits. The same rise from guessing to near-perfect now "
             "takes a much wider range of intensities, which means a less sharp observer.",
@@ -69,10 +70,10 @@ GUIDES: dict[str, dict] = {
             "per unit of signal, which is the slope of d-prime against signal strength."
         ),
         "common_mistake": (
-            "Analysing forced choice data with the yes/no formula (z-score of hits minus z-score "
-            "of false alarms). In a two-alternative forced choice task that gives a d-prime about "
-            "1.4 times (the square root of 2) too large; the correct value is the square root of 2 "
-            "times the z-score of proportion correct."
+            "Putting forced choice results into the yes/no formula by treating proportion correct "
+            "as the hit rate and one minus it as the false alarm rate. That gives twice the z-score "
+            "of proportion correct, about 1.4 times too large. For two-alternative forced choice "
+            "the correct d-prime is the square root of 2 times the z-score of proportion correct."
         ),
     },
     "weber_fechner": {

@@ -265,3 +265,17 @@ Bob hit "Budget Exceeded" (180 Bobcoins, renews Dec 8) mid-task. His uncommitted
 Done: items 1-21, 23, 26-28, most of 24. Browser-checked: search/filters, theme and level persistence, mobile drawer, 700 px nav, actor-critic policy chart, Ebbinghaus log axis.
 Still open: 22 (equation steps simplest-first, plain definitions, dead "Particle Filter" link), 25 (legends below charts at 375 px, button-in-link), badge contrast in 24.
 Then: per-model "How to use this model" guide, 3D views, `down_effect` for every parameter, new models in batches of 4, hosting and the CogViz link.
+
+## State 2026-11-30, night (Claude building; Bob no longer used)
+
+Done since `d4bd4bf`:
+- "How to use this model" guide on every page (`models/guides_cogviz.py`, `models/guides_existing.py`; test `tests/test_guides.py`).
+- Review items 22, 24 (badges), 25 closed.
+- "When you lower it" caption for every parameter (`models/down_effects.py`).
+- 3D view for the 17 curve models (`models/surface_view.py`, `tests/test_surface.py`).
+- 10 simulation faults fixed (real Wilson-Cowan limit cycle, XOR solved at default, truthful presets/captions).
+- `config.py` trimmed; debug off unless `COMPNEURO_DEBUG=1`.
+
+In progress: Codex review fixes for the simulation models; new models batch 1 (`models/batch1_models.py`: sdt_yes_no, q_learning, fitzhugh_nagumo, later_model).
+
+Next: further model batches; hosting (owner's decision) and the CogViz link to `/model/<cogviz_id>`.
