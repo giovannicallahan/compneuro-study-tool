@@ -43,9 +43,9 @@ GUIDES: dict[str, dict] = {
     "sdt_2afc": {
         "what_for": (
             "You use this model to measure how well a person can pick out a signal from noise, "
-            "separately from any habit of favouring one answer. In a two-alternative forced "
-            "choice task (two options, pick the one with the signal) it predicts the percent "
-            "correct from a single sensitivity number."
+            "measured as one sensitivity number. In a two-alternative forced choice task (two "
+            "options, pick the one with the signal) it predicts the percent correct from that "
+            "number, assuming the person has no preference for one of the two options."
         ),
         "read_chart": (
             "The x axis is signal strength and the y axis is the chance of a correct answer in a "
@@ -73,7 +73,8 @@ GUIDES: dict[str, dict] = {
             "Putting forced choice results into the yes/no formula by treating proportion correct "
             "as the hit rate and one minus it as the false alarm rate. That gives twice the z-score "
             "of proportion correct, about 1.4 times too large. For two-alternative forced choice "
-            "the correct d-prime is the square root of 2 times the z-score of proportion correct."
+            "the correct d-prime is the square root of 2 times the z-score of proportion correct, "
+            "as long as the person does not favour one of the two options."
         ),
     },
     "weber_fechner": {
@@ -103,7 +104,8 @@ GUIDES: dict[str, dict] = {
         "in_a_study": (
             "You usually measure the just noticeable difference (the smallest change a person can "
             "detect) at several baseline intensities. If that difference grows in proportion to "
-            "the baseline, Weber's law holds and the log law follows. The number reported is "
+            "the baseline, Weber's law holds. The log law follows only if you also assume, as "
+            "Fechner did, that every just noticeable difference adds the same amount of sensation. The number reported is "
             "usually the Weber fraction, the just noticeable difference divided by the baseline."
         ),
         "common_mistake": (
@@ -127,8 +129,9 @@ GUIDES: dict[str, dict] = {
         ),
         "try_this": [
             "Click Loudness (n=0.67). The curve bends down and reaches about 4.7 at an intensity "
-            "of 10. Doubling intensity multiplies perceived magnitude by only about 1.59, so big "
-            "increases feel smaller than they are.",
+            "of 10. Doubling the stimulus multiplies perceived magnitude by only about 1.59, so big "
+            "increases feel smaller than they are. (For loudness, 0.67 is the exponent for sound "
+            "pressure.)",
             "Drag Exponent to 1.0. The line becomes straight and reaches 10 at an intensity of 10. "
             "Now doubling the stimulus exactly doubles the sensation.",
             "Click Electric shock (n=3.5). The curve stays near zero, then rockets up to about 316 "
@@ -350,7 +353,9 @@ GUIDES: dict[str, dict] = {
             "You need an aiming task with several combinations of target distance and width, for "
             "example tapping or pointing. On each trial you record distance, width, movement time "
             "and where the movement ended. You regress movement time on the index of difficulty "
-            "and report the slope, or its inverse, called throughput, in bits per second."
+            "and report the slope (extra time per bit of difficulty). Many studies also report "
+            "throughput, in bits per second: the index of difficulty divided by movement time, "
+            "averaged over conditions."
         ),
         "common_mistake": (
             "Using the drawn target width when people miss often or are far more accurate than "

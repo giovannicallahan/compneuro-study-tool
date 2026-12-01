@@ -26,7 +26,7 @@ GUIDES: dict[str, dict] = {
             'You use this model to see how a network with a hidden layer learns a problem that one unit cannot solve. Here the problem is exclusive or (XOR): output 1 when exactly one of two inputs is on. Backpropagation, the rule that passes the error backward to adjust every weight, does the learning.'
         ),
         "read_chart": (
-            "The x axis is the epoch, one pass through the four XOR examples. The y axis is the mean squared error loss, the average squared gap between the network's answer and the right answer. A loss of 0.25 means the network answers about 0.5 every time; look for the line to drop well below that."
+            "The x axis is the epoch, one pass through the four XOR examples. The y axis is the mean squared error loss, the average squared gap between the network's answer and the right answer. A loss of 0.25 is what you get when the network answers about 0.5 every time (or gets three examples right and one completely wrong); look for the line to drop well below that."
         ),
         "try_this": [
             'Click Default (H=4). The loss stays near 0.25 for a few hundred epochs, then falls close to zero, and the caption reports 100 percent accuracy. The network has solved XOR.',
@@ -56,7 +56,7 @@ GUIDES: dict[str, dict] = {
             'Hopfield networks are used as models of memory recall and pattern completion, for example in the hippocampus. Researchers report storage capacity, meaning how many patterns can be recalled per unit, and how much noise a cue can carry before recall fails.'
         ),
         "common_mistake": (
-            'Treating the capacity of about 0.14 patterns per unit as a sharp cut-off. It is an average for large networks with random patterns; in a small network, recall of one pattern can fail earlier or later.'
+            'Treating the capacity of about 0.14 patterns per unit as a sharp cut-off in a small network. That value is the limit for very large networks storing random patterns; in a small network like this one, recall of one pattern can fail earlier or later.'
         ),
     },
     "rate_network": {
@@ -92,7 +92,7 @@ GUIDES: dict[str, dict] = {
             'Click Default (I=10) and set Max Na conductance to 50. Only one spike appears and it peaks lower, near +20 mV. With fewer sodium channels, the cell cannot keep firing.',
         ],
         "in_a_study": (
-            'The model is fitted to voltage recordings from real neurons, often with drugs that block one channel type. Researchers report the maximum conductances, meaning how many channels of each type are open at most, and the firing threshold and spike shape they produce.'
+            'The model is classically fitted to currents measured under voltage clamp (the experimenter holds the voltage fixed and records the current), often with drugs that block one channel type. Researchers report the maximum conductances, meaning the conductance if every channel of that type were open at once, and the firing threshold and spike shape they produce.'
         ),
         "common_mistake": (
             'Using the original squid parameters for a mammal neuron. The equations are general, but the numbers describe the squid giant axon and must be refitted for other cells.'
@@ -132,7 +132,7 @@ GUIDES: dict[str, dict] = {
             'You use the Wilson-Cowan model to describe two interacting populations of neurons: an excitatory group that boosts activity and an inhibitory group that suppresses it. It is used to ask when such a circuit settles to a steady level and when it produces a rhythm, a repeating rise and fall.'
         ),
         "read_chart": (
-            'The x axis is time in milliseconds. The y axis is population activity, the fraction of the group that is active, from 0 to 1. The E line is the excitatory group and the I line is the inhibitory group. The chart shows the first 500 ms; the caption judges the long run from a 2000 ms run. Look at whether the lines settle flat or keep rising and falling.'
+            'The x axis is time in milliseconds. The y axis is population activity, the proportion of the group firing at that moment. Here it stays below about 0.5, because cells that have just fired need a short rest before firing again. The E line is the excitatory group and the I line is the inhibitory group. The chart shows the first 500 ms; the caption judges the long run from a 2000 ms run. Look at whether the lines settle flat or keep rising and falling.'
         ),
         "try_this": [
             'Click Default (oscillation). E and I keep rising and falling; E swings between about 0.10 and 0.27, with one cycle about every 51 ms. Excitation builds up, switches on inhibition, which shuts excitation down, and the cycle repeats.',
@@ -288,7 +288,7 @@ GUIDES: dict[str, dict] = {
         "what_for": (
             "You use temporal difference learning to see how value spreads back from a reward to the steps that "
             "lead to it. Here an agent walks a chain of states toward a reward at the end. Each state's value is "
-            "nudged toward the next state's value plus any reward."
+            "nudged toward any reward plus the next state's value, shrunk by the discount factor."
         ),
         "read_chart": (
             "The x axis is the episode, one walk from start to reward. The y axis is V(s), the learned value of a "

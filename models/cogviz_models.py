@@ -1528,10 +1528,10 @@ register(ModelRecord(
     params=[
         ParamSpec("k", "k", "Scale", 0.1, 10, 1.84, 0.02, "",
                   "Ebbinghaus's fitted value was 1.84.",
-                  "The whole curve shifts up — more is retained at all intervals."),
+                  "The curve still starts at 100% at 1 minute but stays higher at every later time: more is retained."),
         ParamSpec("c", "c", "Exponent", 0.5, 3, 1.25, 0.05, "",
                   "Ebbinghaus's fitted value was 1.25.",
-                  "Forgetting is faster — the curve drops more steeply."),
+                  "After 10 minutes forgetting is faster and the curve drops more steeply; in the first 10 minutes the drop is gentler. The curve pivots around the 10 minute point."),
     ],
     simulate=_ebb_sim,
     x_label="Minutes since learning (log scale)",
