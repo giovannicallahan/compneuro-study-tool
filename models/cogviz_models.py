@@ -314,9 +314,9 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _wf_eval, 0, 100,
         caption_fn=lambda p, ys: (
-            f"At a stimulus 100 times the threshold the model predicts a sensation of "
-            f"{_wf_eval(100, p):.1f} units; the curve flattens because each ten-fold increase "
-            f"in intensity adds the same fixed amount ({p['k']:.2g} units)."
+            f"At an intensity of 100 the model predicts a sensation of {_wf_eval(100, p):.1f} units; "
+            f"each ten-fold increase in intensity adds {p['k'] * math.log(10):.1f} sensation units "
+            f"(scale factor {p['k']:.2g} times ln 10)."
         ),
     ),
     x_label="Stimulus intensity",
@@ -1481,8 +1481,8 @@ register(ModelRecord(
     simulate=_xy_simulate(
         _ebb_eval, 1, 44640,
         caption_fn=lambda p, ys: (
-            f"After one day {_ebb_eval(1440, p):.0%} of the original learning is retained as savings; "
-            f"after one week that falls to {_ebb_eval(10080, p):.0%}."
+            f"After one day {_ebb_eval(1440, p):.0f}% of the original learning is retained as savings; "
+            f"after one week that falls to {_ebb_eval(10080, p):.0f}%."
         ),
     ),
     x_label="Minutes since learning",

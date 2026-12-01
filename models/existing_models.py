@@ -23,7 +23,7 @@ def _nn_sim_perceptron(params):
     result = run_perceptron(X, y, lr=params["lr"], n_epochs=int(params["n_epochs"]))
     acc = result["accuracy_history"]
     return {"x": np.arange(1, len(acc) + 1), "y": acc,
-            "caption": f"Final accuracy: {acc[-1]:.0%}"}
+            "caption": f"The perceptron reaches {acc[-1]*100:.0f}% accuracy on the training set by the final epoch."}
 
 
 def _nn_sim_mlp(params):
@@ -32,7 +32,7 @@ def _nn_sim_mlp(params):
                          hidden_size=int(params["hidden"]))
     loss = result["loss_history"]
     return {"x": np.arange(1, len(loss) + 1), "y": loss,
-            "caption": f"Final loss: {result['final_loss']:.5f}  |  Accuracy: {result['final_accuracy']:.0%}"}
+            "caption": f"Loss falls to {result['final_loss']:.4f} after {len(loss)} epochs, with final accuracy of {result['final_accuracy']*100:.0f}% on the XOR problem."}
 
 
 def _nn_sim_hopfield(params):
@@ -46,7 +46,7 @@ def _nn_sim_hopfield(params):
     N = traj.shape[1]
     overlaps = np.array([np.dot(traj[i], patterns[0]) / N for i in range(len(traj))])
     return {"x": np.arange(len(overlaps)), "y": overlaps,
-            "caption": f"Overlap with pattern 0 over {int(params['n_steps'])} update steps"}
+            "caption": f"The network retrieves a stored pattern with overlap {overlaps[-1]:.2f} after {int(params['n_steps'])} update steps."}
 
 
 def _nn_sim_rate(params):
@@ -58,7 +58,7 @@ def _nn_sim_rate(params):
     traces = [{"x": result["t"], "y": r[:, i], "name": f"Unit {i+1}"}
               for i in range(r.shape[1])]
     return {"x": result["t"], "y": r[:, 0], "traces": traces,
-            "caption": "Firing rates of 5 units (first unit receives I_ext)"}
+            "caption": "Firing rates of all 5 units over time; the first unit receives external input and drives the others through the weight matrix."}
 
 
 # -- Dynamical Systems -------------------------------------------------------
@@ -69,7 +69,7 @@ def _ds_sim_hh(params):
                                 gNa=params["gNa"], gK=params["gK"])
     n_spikes = len(result["spike_times"])
     return {"x": result["t"], "y": result["V"],
-            "caption": f"{n_spikes} spike(s)  |  gNa={params['gNa']:.0f}  gK={params['gK']:.0f}  I_ext={params['I_ext']:.1f} µA/cm²"}
+            "caption": f"The neuron fires {n_spikes} action potential(s) in 100 ms in response to {params['I_ext']:.1f} µA/cm² of injected current."}
 
 
 def _ds_sim_lif(params):
@@ -79,7 +79,7 @@ def _ds_sim_lif(params):
     n = len(result["spike_times"])
     rate = n / 0.5
     return {"x": result["t"], "y": result["V"],
-            "caption": f"{n} spike(s)  |  firing rate ≈ {rate:.1f} Hz"}
+            "caption": f"The neuron fires {n} spike(s), giving an average firing rate of {rate:.1f} Hz over the 500 ms simulation."}
 
 
 def _ds_sim_wc(params):
@@ -90,7 +90,7 @@ def _ds_sim_wc(params):
     traces = [{"x": result["t"], "y": result["E"], "name": "E (excitatory)"},
               {"x": result["t"], "y": result["I_pop"], "name": "I (inhibitory)"}]
     return {"x": result["t"], "y": result["E"], "traces": traces,
-            "caption": "Excitatory and inhibitory population firing rates over time"}
+            "caption": "Excitatory and inhibitory population firing rates evolve over time, showing whether the network settles to a fixed point or oscillates."}
 
 
 # -- Bayesian ----------------------------------------------------------------
@@ -109,7 +109,7 @@ def _bay_sim_gaussian(params):
     ]
     mu_post = result["means"][1]
     return {"x": x, "y": result["posteriors"][0], "traces": traces,
-            "caption": f"Posterior mean: {mu_post:.3f}"}
+            "caption": f"After one observation the posterior mean shifts to {mu_post:.3f}, combining the prior and the likelihood according to Bayes' rule."}
 
 
 def _bay_sim_kalman(params):
@@ -122,7 +122,7 @@ def _bay_sim_kalman(params):
         {"x": result["t"], "y": result["filtered"], "name": "Kalman estimate"},
     ]
     return {"x": result["t"], "y": result["filtered"], "traces": traces,
-            "caption": f"Process noise Q={params['Q']:.2f}  |  Observation noise R={params['R']:.1f}"}
+            "caption": f"The Kalman filter tracks the hidden signal with process noise {params['Q']:.2f} and observation noise {params['R']:.1f}; higher process noise makes the estimate follow the observations more closely."}
 
 
 def _bay_sim_pred_coding(params):
@@ -136,7 +136,7 @@ def _bay_sim_pred_coding(params):
         {"x": result["t"], "y": result["pred_error"], "name": "Error"},
     ]
     return {"x": result["t"], "y": result["pred_error"], "traces": traces,
-            "caption": "Prediction (top-down) vs representation (bottom-up) over time"}
+            "caption": "The top-down prediction and bottom-up representation converge over time as prediction errors drive the representation toward the input."}
 
 
 def _bay_sim_belief(params):
@@ -148,7 +148,7 @@ def _bay_sim_belief(params):
     traces = [{"x": result["t"], "y": traj[:, s], "name": f"State {s} belief"}
               for s in range(n_states)]
     return {"x": result["t"], "y": traj[:, 0], "traces": traces,
-            "caption": f"True state = {int(params['true_state'])}"}
+            "caption": f"Belief about each of the {n_states} possible states over {int(params['n_obs'])} observations; the true state is {int(params['true_state'])}."}
 
 
 # -- Reinforcement Learning --------------------------------------------------
@@ -163,7 +163,7 @@ def _rl_sim_rw(params):
         {"x": result["trials"], "y": result["delta"], "name": "δ (prediction error)"},
     ]
     return {"x": result["trials"], "y": result["V"], "traces": traces,
-            "caption": f"V converges toward reward probability ({params['reward_prob']:.2f})"}
+            "caption": f"Associative strength converges toward the reward probability of {params['reward_prob']:.2f} as prediction errors shrink with learning."}
 
 
 def _rl_sim_td(params):
@@ -175,7 +175,7 @@ def _rl_sim_td(params):
     traces = [{"x": result["episodes"], "y": V_hist[:, s], "name": f"V(s{s})"}
               for s in range(n_states)]
     return {"x": result["episodes"], "y": V_hist[:, 0], "traces": traces,
-            "caption": f"Value function convergence over {int(params['n_episodes'])} episodes"}
+            "caption": f"State value estimates converge over {int(params['n_episodes'])} episodes as the agent learns the structure of the environment."}
 
 
 def _rl_sim_ac(params):
@@ -183,7 +183,7 @@ def _rl_sim_ac(params):
     result = run_actor_critic(alpha_v=params["alpha_v"], alpha_pi=params["alpha_pi"],
                                gamma=params["gamma"])
     return {"x": result["episodes"], "y": result["td_errors"],
-            "caption": "Mean TD error per episode (approaches 0 as V converges)"}
+            "caption": "Mean TD error per episode falls toward zero as the value function converges to the true expected return."}
 
 
 def _rl_sim_bandit(params):
@@ -195,7 +195,7 @@ def _rl_sim_bandit(params):
         {"x": result["trials"], "y": result["regret_ucb"], "name": "UCB1 regret"},
     ]
     return {"x": result["trials"], "y": result["regret_eps"], "traces": traces,
-            "caption": f"Cumulative regret: ε={params['epsilon']:.2f}, {int(params['n_arms'])} arms"}
+            "caption": f"Cumulative regret for ε-greedy (ε={params['epsilon']:.2f}) and UCB1 across {int(params['n_trials'])} trials on a {int(params['n_arms'])}-armed bandit."}
 
 
 # ===========================================================================

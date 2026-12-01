@@ -6,9 +6,8 @@ Tests that verify the browser-check fixes:
 1. Figure caption — every registered model's simulate() returns a non-empty "caption" string.
 2. Slider step alignment — every ParamSpec default sits exactly on a step boundary
    (default == min + N * step for some non-negative integer N).
-3. Equation step ordering — step 1 (index 0) must not be the full equation; it must be
-   shorter (fewer tokens) than the last step, confirming simplest-first ordering.
-4. aria-label — every ParamSpec has a non-empty label field.
+3. aria-label — every ParamSpec has a non-empty label field.
+4. Caption format — every caption ends with a full stop and contains no pipe character.
 """
 
 from __future__ import annotations
@@ -101,4 +100,26 @@ def test_param_has_non_empty_label(record, param):
     """Every ParamSpec must have a non-empty label — it is used as the aria-label."""
     assert param.label and param.label.strip(), (
         f"Model '{record.id}' param '{param.name}' has an empty label"
+    )
+
+
+# ---------------------------------------------------------------------------
+# 4. Caption format — must end with '.' and contain no '|'
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("record", _all_records(), ids=lambda r: r.id)
+def test_caption_format(record):
+    """Every caption must end with a full stop and contain no pipe character.
+
+    This guards against label-style strings like 'k = 10 | loss = 0.3' slipping in.
+    """
+    params = _default_params(record)
+    data = record.simulate(params)
+    caption = data.get("caption", "")
+    assert caption.strip(), f"Caption for '{record.id}' is empty."
+    assert caption.strip().endswith("."), (
+        f"Caption for '{record.id}' does not end with a full stop: {caption!r}"
+    )
+    assert "|" not in caption, (
+        f"Caption for '{record.id}' contains a pipe character: {caption!r}"
     )
