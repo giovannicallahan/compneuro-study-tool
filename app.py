@@ -79,17 +79,6 @@ app.layout = dbc.Container(
 # Register callbacks
 # ---------------------------------------------------------------------------
 def _register_all_callbacks():
-    # Legacy module callbacks (kept for the old module routes)
-    from modules.neural_networks import callbacks as nn_cb
-    from modules.dynamical_systems import callbacks as ds_cb
-    from modules.bayesian import callbacks as bay_cb
-    from modules.reinforcement_learning import callbacks as rl_cb
-
-    nn_cb.register(app)
-    ds_cb.register(app)
-    bay_cb.register(app)
-    rl_cb.register(app)
-
     # Generic model page callbacks (one set for all /model/<id> pages)
     from models.generic_callbacks import register as reg_generic
     reg_generic(app)
@@ -134,21 +123,7 @@ def render_page(pathname):
         from models.generic_layout import render_model_page
         return render_model_page(model_id), sidebar
 
-    # Legacy module pages
-    if path == "/neural-networks":
-        from modules.neural_networks.layout import render
-        return render(), sidebar
-    elif path == "/dynamical-systems":
-        from modules.dynamical_systems.layout import render
-        return render(), sidebar
-    elif path == "/bayesian":
-        from modules.bayesian.layout import render
-        return render(), sidebar
-    elif path == "/reinforcement-learning":
-        from modules.reinforcement_learning.layout import render
-        return render(), sidebar
-    else:
-        return _home_page(), sidebar
+    return _home_page(), sidebar
 
 
 # ---------------------------------------------------------------------------

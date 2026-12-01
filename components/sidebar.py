@@ -1,14 +1,13 @@
 """Navigation sidebar — accordion + theme toggle."""
 
 import dash_bootstrap_components as dbc
-from dash import dcc, html, Input, Output
+from dash import dcc, html
 
-import config
 from models.registry import by_family
 
 
 def make_sidebar(active_pathname: str) -> html.Div:
-    """Build the sidebar: brand, theme toggle, model families, legacy module links."""
+    """Build the sidebar: brand, theme toggle, model families accordion."""
 
     # ── Model browser: one accordion item per family ───────────────────────
     families = by_family()
@@ -23,8 +22,6 @@ def make_sidebar(active_pathname: str) -> html.Div:
             )
             for rec in records
         ]
-        # Determine if any model in this family is active
-        is_active = any(active_pathname == f"/model/{rec.id}" for rec in records)
         accordion_items.append(
             dbc.AccordionItem(
                 children=model_links,
@@ -41,25 +38,6 @@ def make_sidebar(active_pathname: str) -> html.Div:
             if any(rec.id == model_id for rec in records):
                 active_item = fam_name
                 break
-
-    # Also handle legacy module routes
-    _legacy_routes = {
-        "/neural-networks": "Neural Networks",
-        "/dynamical-systems": "Dynamical Systems",
-        "/bayesian": "Bayesian Models",
-        "/reinforcement-learning": "Reinforcement Learning",
-    }
-    legacy_links = []
-    for route, name in _legacy_routes.items():
-        style_extra = {"fontWeight": "700", "color": "var(--accent)"} if active_pathname == route else {}
-        legacy_links.append(
-            dcc.Link(
-                name,
-                href=route,
-                className="sidebar-subtopic-link",
-                style=style_extra,
-            )
-        )
 
     return html.Div(
         [
@@ -97,9 +75,6 @@ def make_sidebar(active_pathname: str) -> html.Div:
                 flush=True,
                 className="sidebar",
             ),
-            # Legacy modules
-            html.Div("Legacy modules", className="sidebar-section-label"),
-            html.Div(legacy_links),
         ],
         id="sidebar",
     )
