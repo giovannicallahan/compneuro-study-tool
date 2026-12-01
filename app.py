@@ -13,7 +13,10 @@ import config
 # ---------------------------------------------------------------------------
 app = dash.Dash(
     __name__,
-    external_stylesheets=[getattr(dbc.themes, config.THEME)],
+    external_stylesheets=[
+        getattr(dbc.themes, config.THEME),
+        "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap",
+    ],
     external_scripts=[config.MATHJAX_CDN],
     suppress_callback_exceptions=True,
     title=config.APP_TITLE,
@@ -25,7 +28,7 @@ server = app.server  # expose WSGI server for gunicorn if needed
 # ---------------------------------------------------------------------------
 app.layout = dbc.Container(
     fluid=True,
-    style={"backgroundColor": "#0f1117", "minHeight": "100vh", "padding": 0},
+    style={"backgroundColor": "var(--bg)", "minHeight": "100vh", "padding": 0},
     children=[
         dcc.Location(id="url", refresh=False),
         dcc.Store(id="theme-store", storage_type="local", data="dark"),
@@ -192,107 +195,87 @@ def _restore_level(_pathname, stored):
 # ---------------------------------------------------------------------------
 # Home page layout
 # ---------------------------------------------------------------------------
-_LEVEL_BADGE = {"intro": "success", "intermediate": "warning", "advanced": "danger"}
-_ACCENT = ["#58a6ff", "#3fb950", "#d2a8ff", "#ffa657", "#f85149", "#79c0ff"]
+_START_HERE_IDS = ["sdt_2afc", "hyperbolic_discount", "rescorla_wagner_sim"]
 
 
-def _make_model_card(rec, accent):
-    return dbc.Col(
-        dbc.Card(
-            dbc.CardBody([
-                html.Div([
-                    dbc.Badge(rec.level.capitalize(),
-                              color=_LEVEL_BADGE.get(rec.level, "secondary"),
-                              className="me-1", style={"fontSize": "0.7rem"}),
-                    dbc.Badge(rec.family, color="secondary",
-                              className="me-1", style={"fontSize": "0.7rem"}),
-                ], className="mb-1"),
-                html.H6(rec.name, className="card-title fw-bold mb-1",
-                        style={"fontSize": "0.92rem", "color": "var(--text)"}),
-                html.P(rec.one_line, className="card-text",
-                       style={"fontSize": "0.8rem", "color": "var(--muted)"}),
-                dbc.Button("Open", size="sm", outline=True,
-                           href=f"/model/{rec.id}",
-                           className="open-btn"),
-            ]),
-            className="module-card h-100",
-            style={"borderColor": "var(--border)", "backgroundColor": "var(--surface)"},
-        ),
-        xs=12, sm=6, md=4, lg=3,
-        className="mb-3",
+def _model_row(rec):
+    """One compact, fully clickable row for a model."""
+    return dcc.Link(
+        [
+            html.Span(rec.level.capitalize(), className=f"level-pill level-{rec.level}"),
+            html.Span([
+                html.Span(rec.name, className="model-row-name"),
+                html.Span(rec.one_line, className="model-row-line"),
+            ], className="model-row-text"),
+            html.Span("\u203a", className="model-row-arrow", **{"aria-hidden": "true"}),
+        ],
+        href=f"/model/{rec.id}",
+        className="model-row",
     )
 
 
 def _home_page():
-    from models.registry import all_records, by_family
+    from models.registry import all_records, by_family, get as _get
 
     all_recs = all_records()
     families = by_family()
     all_families = sorted(set(r.family for r in all_recs))
     all_levels = ["intro", "intermediate", "advanced"]
 
-    # --- Start here: 3 beginner models ---
-    start_here_ids = ["sdt_2afc", "hyperbolic_discount", "rescorla_wagner_sim"]
-    start_here_cards = []
-    for sid in start_here_ids:
-        from models.registry import get as _get
-        rec = _get(sid)
-        if rec:
-            start_here_cards.append(_make_model_card(rec, _ACCENT[0]))
+    start_here = [_model_row(r) for r in (_get(i) for i in _START_HERE_IDS) if r]
 
-    # --- Family-grouped cards (for the filtered view) ---
-    family_rows = []
-    for fi, (fam_name, records) in enumerate(families.items()):
-        accent = _ACCENT[fi % len(_ACCENT)]
-        cards = [_make_model_card(rec, accent) for rec in records]
-        family_rows.append(html.Div([
-            html.H4(fam_name, style={"color": accent, "fontSize": "1rem",
-                                     "fontWeight": "700", "marginBottom": "0.75rem"}),
-            dbc.Row(cards, className="g-2"),
-            html.Hr(style={"borderColor": "var(--border)", "marginTop": "1.25rem"}),
-        ], id=f"family-section-{fi}"))
+    # One collapsible group per family keeps the page short; search opens everything.
+    family_groups = [
+        html.Details([
+            html.Summary([fam_name, html.Span(f"{len(records)} models", className="family-count")]),
+            html.Div(html.Div([_model_row(r) for r in records], className="model-grid"),
+                     className="family-body"),
+        ], className="family", id=f"family-section-{fi}")
+        for fi, (fam_name, records) in enumerate(families.items())
+    ]
 
     return html.Div([
-        dbc.Row(dbc.Col([
-            html.H1(config.APP_TITLE, className="fw-bold mb-1",
-                    style={"color": "var(--text)"}),
-            html.P(config.APP_SUBTITLE, className="lead mb-3",
-                   style={"color": "var(--muted)"}),
-            # --- Start here path ---
-            dbc.Card(dbc.CardBody([
-                html.H5("New here? Start with these", className="fw-bold mb-2",
-                        style={"color": "var(--text)"}),
-                html.P(
-                    "Each page has an interactive chart, the equation revealed step by step, "
-                    "and check-yourself questions. No maths background needed for the intro models.",
-                    className="mb-3", style={"fontSize": "0.88rem", "color": "var(--muted)"},
-                ),
-                dbc.Row(start_here_cards, className="g-2"),
-            ]), className="mb-4",
-               style={"borderColor": "var(--border)", "backgroundColor": "var(--surface)"}),
-            # --- Search and filters ---
-            dbc.Row([
-                dbc.Col(dbc.Input(id="home-search", placeholder="Search models…",
-                                  type="text", debounce=False,
-                                  style={"fontSize": "0.88rem"}), xs=12, md=5, className="mb-2"),
-                dbc.Col(dbc.Select(id="home-family-filter",
-                                   options=[{"label": "All families", "value": ""}] +
-                                           [{"label": f, "value": f} for f in all_families],
-                                   value="",
-                                   style={"fontSize": "0.88rem"}), xs=12, md=3, className="mb-2"),
-                dbc.Col(dbc.Select(id="home-level-filter",
-                                   options=[{"label": "All levels", "value": ""}] +
-                                           [{"label": lv.capitalize(), "value": lv} for lv in all_levels],
-                                   value="",
-                                   style={"fontSize": "0.88rem"}), xs=12, md=3, className="mb-2"),
-            ], className="mb-3 g-2 align-items-center"),
-            html.Hr(style={"borderColor": "var(--border)"}),
-        ], width=12)),
-        # Filtered results container (shown when any filter is active)
+        html.Div([
+            html.Div(f"{len(all_recs)} interactive models \u00b7 {len(families)} families",
+                     className="home-eyebrow"),
+            html.H1(config.APP_TITLE),
+            html.P(config.APP_SUBTITLE + ". Every page has a live chart, the equation built up "
+                   "one step at a time, and questions to check yourself.", className="home-sub"),
+            html.Div([
+                html.Label("Search models", htmlFor="home-search", className="visually-hidden"),
+                html.Label("Filter by family", htmlFor="home-family-filter", className="visually-hidden"),
+                html.Label("Filter by level", htmlFor="home-level-filter", className="visually-hidden"),
+            ]),
+            html.Div([
+                dbc.Input(id="home-search", placeholder="Search models", type="search",
+                          debounce=False),
+                dbc.Select(id="home-family-filter",
+                           options=[{"label": "All families", "value": "all"}] +
+                                   [{"label": f, "value": f} for f in all_families],
+                           value="all"),
+                dbc.Select(id="home-level-filter",
+                           options=[{"label": "All levels", "value": "all"}] +
+                                   [{"label": lv.capitalize(), "value": lv} for lv in all_levels],
+                           value="all"),
+            ], className="home-filters"),
+        ], className="home-hero"),
+        # Filtered results (shown when any filter is active)
         html.Div(id="home-filtered-results"),
-        # Default family view (hidden when any filter is active)
-        html.Div(family_rows, id="home-family-rows", style={"display": "block"}),
-    ])
+        # Default view (hidden when any filter is active)
+        html.Div([
+            html.Div([
+                html.H2("New here? Start with these", className="home-section-title"),
+                html.Div(start_here, className="model-grid"),
+            ]),
+            html.Div([
+                html.H2("Browse by family", className="home-section-title"),
+                html.Div(family_groups),
+            ]),
+        ], id="home-family-rows", style={"display": "flex", "flexDirection": "column", "gap": "1.25rem"}),
+    ], className="home")
+
+
+_HOME_DEFAULT_STYLE = {"display": "flex", "flexDirection": "column", "gap": "1.25rem"}
 
 
 @app.callback(
@@ -306,12 +289,13 @@ def _home_page():
 def _filter_home(search, family_filter, level_filter):
     from models.registry import all_records
     search = (search or "").strip().lower()
-    family_filter = family_filter or ""
-    level_filter = level_filter or ""
+    # "all" is the no-filter choice; an empty value made the select render blank
+    family_filter = "" if family_filter in (None, "all") else family_filter
+    level_filter = "" if level_filter in (None, "all") else level_filter
 
-    # No filter active → show family rows, hide filtered results
+    # No filter active: show the default view, hide filtered results
     if not search and not family_filter and not level_filter:
-        return [], {"display": "block"}
+        return [], _HOME_DEFAULT_STYLE
 
     recs = all_records()
     if family_filter:
@@ -324,11 +308,12 @@ def _filter_home(search, family_filter, level_filter):
                 search in r.family.lower()]
 
     if not recs:
-        return [html.P("No models match the current filter.",
-                       style={"color": "var(--muted)", "fontStyle": "italic"})], {"display": "none"}
+        return [html.P("No models match. Try a shorter search or clear a filter.",
+                       className="home-empty")], {"display": "none"}
 
-    cards = [_make_model_card(r, _ACCENT[0]) for r in recs]
-    return [dbc.Row(cards, className="g-2")], {"display": "none"}
+    count = f"{len(recs)} model" + ("" if len(recs) == 1 else "s")
+    return [html.H2(count, className="home-section-title"),
+            html.Div([_model_row(r) for r in recs], className="model-grid")], {"display": "none"}
 
 
 # ---------------------------------------------------------------------------

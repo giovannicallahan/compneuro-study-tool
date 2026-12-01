@@ -7,23 +7,23 @@ LIGHT_TEMPLATE = "plotly_white"
 
 DARK_LAYOUT = dict(
     template=DARK_TEMPLATE,
-    paper_bgcolor="#161b22",
-    plot_bgcolor="#0d1117",
-    font=dict(color="#e6edf3", size=12),
-    xaxis=dict(gridcolor="#30363d", linecolor="#30363d", zerolinecolor="#30363d"),
-    yaxis=dict(gridcolor="#30363d", linecolor="#30363d", zerolinecolor="#30363d"),
-    legend=dict(bgcolor="rgba(0,0,0,0)", bordercolor="#30363d"),
+    paper_bgcolor="#19262a",
+    plot_bgcolor="#142024",
+    font=dict(color="#edf0dd", size=12),
+    xaxis=dict(gridcolor="#354448", linecolor="#354448", zerolinecolor="#354448"),
+    yaxis=dict(gridcolor="#354448", linecolor="#354448", zerolinecolor="#354448"),
+    legend=dict(bgcolor="rgba(0,0,0,0)", bordercolor="#354448"),
     margin=dict(l=20, r=20, t=35, b=20),
 )
 
 LIGHT_LAYOUT = dict(
     template=LIGHT_TEMPLATE,
     paper_bgcolor="#ffffff",
-    plot_bgcolor="#f6f8fa",
-    font=dict(color="#1f2328", size=12),
-    xaxis=dict(gridcolor="#d0d7de", linecolor="#d0d7de", zerolinecolor="#d0d7de"),
-    yaxis=dict(gridcolor="#d0d7de", linecolor="#d0d7de", zerolinecolor="#d0d7de"),
-    legend=dict(bgcolor="rgba(0,0,0,0)", bordercolor="#d0d7de"),
+    plot_bgcolor="#f7f8f1",
+    font=dict(color="#17221c", size=12),
+    xaxis=dict(gridcolor="#d5dccf", linecolor="#d5dccf", zerolinecolor="#d5dccf"),
+    yaxis=dict(gridcolor="#d5dccf", linecolor="#d5dccf", zerolinecolor="#d5dccf"),
+    legend=dict(bgcolor="rgba(0,0,0,0)", bordercolor="#d5dccf"),
     margin=dict(l=20, r=20, t=35, b=20),
 )
 

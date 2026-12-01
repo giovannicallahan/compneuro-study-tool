@@ -128,5 +128,30 @@ def test_figure_layout_differs_between_themes():
     assert dark_bg != light_bg, (
         f"paper_bgcolor is the same for dark ({dark_bg!r}) and light ({light_bg!r}) themes"
     )
-    assert dark_bg == "#161b22", f"Expected dark paper_bgcolor '#161b22', got {dark_bg!r}"
+    assert dark_bg == "#19262a", f"Expected dark paper_bgcolor '#19262a', got {dark_bg!r}"
     assert light_bg == "#ffffff", f"Expected light paper_bgcolor '#ffffff', got {light_bg!r}"
+
+
+def test_home_page_builds_and_lists_every_model():
+    """The home page must build and link to every registered model."""
+    import app
+    from models.registry import all_records
+
+    layout = app._home_page()
+    hrefs = set()
+
+    def walk(node):
+        href = getattr(node, "href", None)
+        if isinstance(href, str) and href.startswith("/model/"):
+            hrefs.add(href)
+        children = getattr(node, "children", None)
+        if isinstance(children, (list, tuple)):
+            for child in children:
+                walk(child)
+        elif children is not None and not isinstance(children, str):
+            walk(children)
+
+    walk(layout)
+    assert hrefs == {f"/model/{r.id}" for r in all_records()}
+    filtered, _style = app._filter_home("drift", "", "")
+    assert filtered
