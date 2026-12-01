@@ -382,6 +382,31 @@ html.theme-light #page-content { background-color: var(--bg) !important; }
     border-bottom: 1px dashed var(--muted);
     cursor: help;
     color: inherit;
+    position: relative;
+}
+/* Show tooltip on focus (keyboard) and hover via CSS; native title handles pointer hover */
+.glossary-term:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.glossary-term:focus::after,
+.glossary-term:hover::after {
+    content: attr(title);
+    position: absolute;
+    bottom: 125%;
+    left: 0;
+    min-width: 200px;
+    max-width: 320px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    padding: 0.4rem 0.6rem;
+    white-space: normal;
+    z-index: 999;
+    pointer-events: none;
 }
 
 /* Beginner/Advanced radio items */

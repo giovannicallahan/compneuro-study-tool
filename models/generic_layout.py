@@ -62,11 +62,12 @@ def _glossary_span(text: str) -> list:
     for idx, term in deduped:
         if idx > cursor:
             result.append(text[cursor:idx])
-        tid = f"glossary-{term.replace(' ', '-').replace('/', '-').replace("'", '')}"
         result.append(html.Abbr(
             text[idx:idx + len(term)],
             title=GLOSSARY[term],
             className="glossary-term",
+            tabIndex=0,
+            **{"aria-label": f"{text[idx:idx+len(term)]}: {GLOSSARY[term]}"},
         ))
         cursor = idx + len(term)
     if cursor < len(text):

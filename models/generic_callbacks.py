@@ -25,6 +25,10 @@ from models.registry import get, all_records, default_params
 
 _C = ["#58a6ff", "#f85149", "#3fb950", "#ffa657", "#d2a8ff"]
 
+# Module-level dict to track the previous slider value for each component id.
+# Keyed by component id string; value is the last value seen.
+_prev_slider_values: dict[str, float | None] = {}
+
 
 def register(app) -> None:
     for record in all_records():
@@ -116,24 +120,28 @@ def _make_one_display_callback(app, sid: str, p) -> None:
         Input(sid, "value"),
         prevent_initial_call=False,
     )
-    def _update_display(value, _p=p):
+    def _update_display(value, _p=p, _sid=sid):
         if value is None:
+            _prev_slider_values[_sid] = _p.default
             return _fmt(_p.default), ""
-        if value > _p.default:
+        prev = _prev_slider_values.get(_sid)
+        _prev_slider_values[_sid] = value
+        if prev is None or abs(value - prev) < 1e-12:
+            caption = ""
+        elif value > prev:
             caption = _p.up_effect or ""
-        elif value < _p.default:
+        else:
+            # Moving down — show the reverse of up_effect or down_effect
             if _p.down_effect:
                 caption = _p.down_effect
             elif _p.up_effect:
                 caption = (
-                    f"Lowered from the default. "
+                    f"Lowered. "
                     f"Raising it: {_p.up_effect} "
                     f"Lowering it does the reverse."
                 )
             else:
                 caption = ""
-        else:
-            caption = ""
         return _fmt(value), caption
 
 
