@@ -170,3 +170,22 @@ Still open, in this order:
 4. Continue with reviewer notes items 2–7 (merge presets.py, write remaining tests, slider
    captions below default, remove legacy module pages).
 
+
+## Reviewer notes after commit 5e0ae23 (do these first, in order)
+
+1. **Tests are red: 20 fail.** Delete `test_equation_steps_simplest_first` (string length is not a
+   measure of simplicity). Fix the 11 `test_default_on_step_boundary` failures by changing `step`
+   only (pick a step so that `min + n*step == default`); never change `min`, `max` or `default`
+   of a CogViz model.
+2. **Revert `ddm_rt` k min to 0.1** (CogViz `models.py` has 0.1 to 30, default 10). Use step 0.1
+   so the default is reachable. Add a test: every CogViz model's param min/max/default equals
+   `reference/cogviz_models_extract.py`.
+3. **Figure captions must be plain sentences**, not symbol strings. Now:
+   `Threshold α = 5.0 | spread β = 1.5 | P(midpoint) = 0.74 ...`. Wanted (a reader with no maths):
+   `The curve crosses its halfway point at a stimulus level of 5.0 and rises from 50% to 98% correct.`
+   One sentence, words first, numbers with their meaning, no bare symbols.
+4. Run the full pytest (must be 0 failed), commit.
+5. Then the earlier "Reviewer notes for the next chat" items 2-7.
+
+Efficiency: one whole-file edit per file (the caption work took 5 separate edits of
+`cogviz_models.py`); check parameter names in the record before writing code that uses them.
