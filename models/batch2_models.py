@@ -59,9 +59,9 @@ def _cue_sim(params):
         {"name": f"Combined (centre {est:.1f} mm, SD {sd:.2f})", "x": x, "y": y_c},
     ]
     caption = (
-        f"The combined estimate is {est:.1f} mm. Vision gets a weight of {wv:.2f} and touch "
-        f"{1.0 - wv:.2f}, because each cue is weighted by its reliability (one over its variance). "
-        f"The combined SD is {sd:.2f} mm, smaller than vision alone ({sv:.1f} mm) and touch "
+        f"The combined estimate is {est:.1f} mm. Vision gets a weight of {wv:.3f} and touch "
+        f"{1.0 - wv:.3f}, because each cue is weighted by its reliability (one over its variance). "
+        f"The combined SD is {sd:.3f} mm, smaller than vision alone ({sv:.1f} mm) and touch "
         f"alone ({sh:.1f} mm)."
     )
     return {"x": x, "y": y_c, "traces": traces, "caption": caption}
@@ -448,7 +448,8 @@ register(ModelRecord(
         EquationStep(
             r"P(\text{correct}) = \frac{1}{1 + e^{-v a / s^2}}, \quad E[\text{decision time}] = \frac{a}{2v} \tanh\!\left(\frac{v a}{2 s^2}\right)",
             "For this unbiased model there are exact formulas for accuracy and mean decision "
-            "time (tanh is the hyperbolic tangent). The caption compares the simulation with "
+            "time (tanh is the hyperbolic tangent). At a drift rate of 0 the mean-time formula "
+            "divides by zero; its limit is a squared over 4 s squared (a^2 / 4s^2). The caption compares the simulation with "
             "the accuracy formula. In this model correct and error responses have the same "
             "time distribution.",
         ),
@@ -490,8 +491,12 @@ register(ModelRecord(
         "2009). With z = a/2 the two conditional densities are identical. Bogacz et al. (2006) "
         "give the mean decision time used here.\n\n"
         "**Numerics on this page.**  5000 trials with a fixed seed, step 1 ms, noise s = 1. Each "
-        "step also checks the exact Brownian-bridge chance that the path touched a bound between "
-        "two samples; without this, a 1 ms grid lets paths cross unseen and inflates accuracy. "
+        "step also checks the Brownian-bridge chance that the path touched a bound between two "
+        "samples; without this, a 1 ms grid lets paths cross unseen and inflates accuracy. This "
+        "chance is exact for each bound on its own, but one random draw serves both bounds, a "
+        "touch of both in one step is settled by where the path ends, and the hit time is set to "
+        "the middle of the step. So the method is a bridge-corrected approximation with small "
+        "discretisation error on top of sampling error. "
         "On a grid over the slider range, simulated accuracy is within 2 percentage points of the "
         "closed form (0.4 on average) and mean decision time within 4%, as expected from "
         "sampling error alone; with 100,000 trials the gaps shrink to about 0.2 points.\n\n"
@@ -622,19 +627,31 @@ def _kur_sim(params):
     n = max(2, int(round(float(params["n"]))))
     t, r, locked, r_late = _kur_run(K, sigma, n)
     kc = _KC_FACTOR * sigma
-    if locked >= 0.95:
-        state = "the population synchronises"
-    elif locked >= 0.2:
-        state = "the population partly synchronises"
+    random_level = 1.0 / math.sqrt(n)
+    if K <= 0.0 or r_late < 1.5 * random_level + 0.05:
+        state = "the population looks incoherent in this run"
+    elif r_late >= 0.9:
+        state = "the population looks synchronised in this run"
     else:
-        state = "the population stays incoherent"
+        state = "the population looks partly synchronised in this run"
+    if K <= 0.0:
+        lock_txt = (
+            "With no coupling nothing pulls the oscillators together, so none is locked; r only "
+            "shows chance alignment."
+        )
+    else:
+        lock_txt = (
+            f"{_pct(locked)} of the {n} oscillators run within 0.01 SD of a common frequency "
+            f"over that window."
+        )
     side = "above" if K > kc else ("below" if K < kc else "equal to")
     caption = (
-        f"Over the last 40% of the run, r averages {r_late:.2f} and {_pct(locked)} of the "
-        f"{n} oscillators are locked to a common rhythm, so {state}. The natural frequencies "
-        f"follow a bell-shaped (Gaussian) distribution with SD {sigma:.2f}; for a very large "
-        f"population the critical coupling is 1.60 times that SD, here {kc:.2f}, and this "
-        f"coupling ({K:.1f}) is {side} it."
+        f"Over the last 40% of the run, r averages {r_late:.2f} (the chance level for {n} "
+        f"oscillators is about {random_level:.2f}), so {state}. {lock_txt} The natural "
+        f"frequencies follow a bell-shaped (Gaussian) distribution with SD {sigma:.2f}. For a very "
+        f"large population, synchrony begins at the critical coupling sqrt(8/pi) x SD, about "
+        f"1.60 x SD, here {kc:.2f}; this coupling ({K:.1f}) is {side} it. Small populations and a "
+        f"finite run blur this switch."
     )
     return {"x": t, "y": r, "traces": [{"name": "Order parameter r (synchrony)", "x": t, "y": r}],
             "caption": caption}
@@ -664,10 +681,11 @@ register(ModelRecord(
             "K", "K", "Coupling strength", 0.0, 5.0, 2.0, 0.1, "per time unit",
             "How strongly each oscillator is pulled toward the average rhythm of the group.",
             "Below the critical coupling (1.60 times the frequency spread) r stays near its small "
-            "random level; above it, more oscillators lock together and r settles higher.",
-            "Fewer oscillators stay locked and r settles lower; below the critical coupling the "
-            "population becomes incoherent and r stays near its small random level (in small "
-            "populations this switch is blurred).",
+            "random level, wobbling by a few hundredths either way; above it, more oscillators "
+            "lock together and r settles higher.",
+            "Above the critical coupling, fewer oscillators stay locked and r settles lower. Below "
+            "it the population is incoherent and r stays near its small random level, wobbling by a "
+            "few hundredths either way (in small populations the switch is blurred).",
         ),
         ParamSpec(
             "sigma", "σ", "Frequency spread (SD)", 0.1, 2.0, 1.0, 0.05, "per time unit",
@@ -764,10 +782,14 @@ register(ModelRecord(
         "sqrt(2 pi)), so K_c = sqrt(8/pi) sigma, about 1.60 sigma. For a Lorentzian of half-width "
         "gamma, K_c = 2 gamma and r = sqrt(1 - K_c/K) exactly.\n\n"
         "**Numerics on this page.**  Fourth-order Runge-Kutta, step 0.05, 100 time units. "
-        "Frequencies are the Gaussian quantiles, start phases uniform with a fixed seed. An "
-        "oscillator counts as locked when its average frequency over the last 40% of the run is "
-        "within 0.01 SD of the median. With 500 oscillators and SD 1 the population is incoherent "
-        "at K = 1.5 and partly synchronised at K = 1.7, which brackets K_c = 1.60.\n\n"
+        "Frequencies are the Gaussian quantiles, start phases uniform with a fixed seed. The "
+        "caption's label comes from the mean r over the last 40% of the run: incoherent below "
+        "1.5 / sqrt(N) + 0.05 (or whenever K = 0), synchronised at 0.9 or more, partly "
+        "synchronised in between. It also reports the share of oscillators whose average "
+        "frequency over that window is within 0.01 SD of the median; this finite-window test is "
+        "a guide, not proof of locking. With 200 or 500 oscillators and SD 1 the label switches "
+        "from incoherent to partly synchronised at K = 1.6, matching K_c = 1.60 for a very large "
+        "population.\n\n"
         "**Fitting and identifiability.**  In neuroscience the model is used to interpret phase "
         "synchrony in recordings rather than fitted directly. Only the ratio K / sigma matters "
         "for whether a population synchronises; rescaling time changes both together. Finite "
@@ -807,8 +829,8 @@ register(ModelRecord(
             "The x axis is time in model units. The y axis is the order parameter r: 0 means the "
             "phases are scattered around the circle, 1 means all oscillators are in perfect step. "
             "The run starts from random phases, so r begins low. Watch whether it stays low, "
-            "rises part way, or climbs close to 1, and read the caption for the share of locked "
-            "oscillators."
+            "rises part way, or climbs close to 1. The caption compares r with its chance level and "
+            "gives the share of oscillators running at a common frequency."
         ),
         "try_this": [
             "Click Incoherent, then Partly synchronised, then Synchronised. The coupling goes from "
@@ -918,8 +940,9 @@ register(ModelRecord(
             "switch on about 1 step in 20; 0.5 means the state is a fresh coin flip every step.",
             "The hidden state switches less often, so the filter can lean more on what it believed "
             "a step before: its line gets steadier, and overall the share correct pulls further "
-            "ahead of judging each observation alone (by small, uneven steps, because each value "
-            "draws a new hidden sequence).",
+            "ahead of judging each observation alone. It does so by small, uneven steps: the same "
+            "random numbers are reused, so raising the value only deletes some switches from the "
+            "hidden sequence, and which switches go changes the result unevenly.",
             "The hidden state switches more often, so the past is a weaker guide: the filter's line "
             "jumps more with each observation and its lead over judging each observation alone "
             "shrinks overall; at 0.5 the lead is gone.",
