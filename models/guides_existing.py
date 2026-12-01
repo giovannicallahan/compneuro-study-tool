@@ -4,152 +4,98 @@ GUIDES: dict[str, dict] = {
     # ── Neural networks ────────────────────────────────────────────────────
     "perceptron": {
         "what_for": (
-            "You use the perceptron to see the simplest form of learning from mistakes. "
-            "A single unit adds up weighted inputs and says yes or no. Each time it is wrong, "
-            "it nudges its weights. It shows what one unit can learn and, by contrast, what it cannot."
+            'You use the perceptron to see the simplest form of learning from mistakes. A single unit adds up weighted inputs and says yes or no. Each time it is wrong, it nudges its weights. It shows what one unit can learn and, by contrast, what it cannot.'
         ),
         "read_chart": (
-            "The x axis is the epoch, meaning one full pass through all 60 training points. "
-            "The y axis is accuracy, the share of points the unit labels correctly after that pass "
-            "(1 means 100 percent). Look at how quickly the line reaches the top and whether it stays there."
+            'The x axis is the epoch, meaning one full pass through all 60 training points. The y axis is accuracy, the share of points the unit labels correctly after that pass (1 means 100 percent). Training starts from a deliberately poor dividing line, so look at how many epochs the line needs to reach the top.'
         ),
         "try_this": [
-            "Click Default. The line sits at 100 percent from the very first epoch. The two groups of "
-            "points on this page are far apart, so one pass is enough to find a dividing line.",
-            "Click Slow learner. The first point drops to 95 percent and the line reaches 100 percent "
-            "at epoch 2. With tiny steps, the small random starting weights matter more, so the first pass "
-            "fixes fewer mistakes.",
-            "Set Learning rate to 0.5 and Epochs to 5. Accuracy is still 100 percent at every epoch. "
-            "On easy, cleanly separable data, a larger learning rate does not improve the result, "
-            "because there is nothing left to fix.",
+            'Click Default. Accuracy is 97 percent after the first epoch and reaches 100 percent at epoch 3. Each mistake moves the dividing line a little, until no point is on the wrong side.',
+            'Click Slow learner. The first point is only 45 percent, and the line creeps up until it reaches 100 percent at epoch 26. Tiny corrections need many mistakes to move the line away from its poor start.',
+            'Click Fast learner. Accuracy is already 100 percent after the first epoch. Bigger corrections move the line far enough within a single pass through the data.',
         ],
         "in_a_study": (
-            "Today the perceptron is mostly a teaching and comparison model. It is used to show that a "
-            "problem can, or cannot, be solved by drawing one straight dividing line, which is called "
-            "linear separability. Researchers report training accuracy and whether the rule converged."
+            'Today the perceptron is mostly a teaching and comparison model. It is used to show that a problem can, or cannot, be solved by drawing one straight dividing line, which is called linear separability. Researchers report training accuracy and whether the rule converged.'
         ),
         "common_mistake": (
-            "Reading 100 percent accuracy as proof that the unit is smart. A perceptron can only draw one "
-            "straight line, so it fails on problems like exclusive or (XOR), where no single line separates "
-            "the two answers."
+            'Reading 100 percent accuracy as proof that the unit is smart. A perceptron can only draw one straight line, so it fails on problems like exclusive or (XOR), where no single line separates the two answers.'
         ),
     },
     "mlp_backprop": {
         "what_for": (
-            "You use this model to see how a network with a hidden layer learns a problem that one unit "
-            "cannot solve. Here the problem is exclusive or (XOR): output 1 when exactly one of two inputs "
-            "is on. Backpropagation, the rule that passes the error backward to adjust every weight, does the learning."
+            'You use this model to see how a network with a hidden layer learns a problem that one unit cannot solve. Here the problem is exclusive or (XOR): output 1 when exactly one of two inputs is on. Backpropagation, the rule that passes the error backward to adjust every weight, does the learning.'
         ),
         "read_chart": (
-            "The x axis is the epoch, one pass through the four XOR examples. The y axis is the mean squared "
-            "error loss, the average squared gap between the network's answer and the right answer. "
-            "A loss of 0.25 means the network answers about 0.5 every time; look for the line to drop well below that."
+            "The x axis is the epoch, one pass through the four XOR examples. The y axis is the mean squared error loss, the average squared gap between the network's answer and the right answer. A loss of 0.25 means the network answers about 0.5 every time; look for the line to drop well below that."
         ),
         "try_this": [
-            "Click Default (H=4). The loss only falls from about 0.25 to about 0.21 in 2000 epochs, and the "
-            "caption reports 75 percent accuracy. At this learning rate the network has not yet solved XOR.",
-            "Keep 4 hidden units and set Learning rate to 1.0. Now the loss falls close to zero and the caption "
-            "reports 100 percent. Bigger steps let the network escape the flat start within the time allowed.",
-            "Click Small network (H=2), then set Learning rate to 1.0 and Epochs to 5000. The loss sits flat at "
-            "0.25 for several hundred epochs, then drops sharply toward zero. Two hidden units are enough for XOR, "
-            "but the network can stay stuck on a plateau for a long time.",
+            'Click Default (H=4). The loss stays near 0.25 for a few hundred epochs, then falls close to zero, and the caption reports 100 percent accuracy. The network has solved XOR.',
+            'Click Small network (H=2). The loss sits near 0.25 for over 1000 epochs before it drops, and it ends higher than with 4 hidden units. Two hidden units are enough for XOR, but learning gets stuck on a plateau for longer.',
+            'Click Default (H=4) and set Learning rate to 0.1. The loss only falls to about 0.21 and the caption reports 75 percent. With smaller steps the network has not escaped the plateau within 2000 epochs.',
         ],
         "in_a_study": (
-            "Networks trained by backpropagation are fitted to stimulus and response data, or trained on a task "
-            "and then compared with brain recordings. Researchers usually report the final loss or accuracy, "
-            "the learning curve, and what the hidden units ended up representing."
+            'Networks trained by backpropagation are fitted to stimulus and response data, or trained on a task and then compared with brain recordings. Researchers usually report the final loss or accuracy, the learning curve, and what the hidden units ended up representing.'
         ),
         "common_mistake": (
-            "Concluding a network cannot learn a task because the loss is flat. A long plateau often means "
-            "the learning rate is too small or training is too short, as the default setting on this page shows."
+            'Concluding a network cannot learn a task because the loss is flat. A long plateau often means the learning rate is too small or training is too short, as the third step above shows.'
         ),
     },
     "hopfield_network": {
         "what_for": (
-            "You use the Hopfield network to see how memory can be stored in connection strengths and recalled "
-            "from a partial or noisy cue. This is called associative memory. It also shows that a network can "
-            "only hold a limited number of patterns before recall breaks down."
+            'You use the Hopfield network to see how memory can be stored in connection strengths and recalled from a partial or noisy cue. This is called associative memory. It also shows that a network can only hold a limited number of patterns before recall breaks down.'
         ),
         "read_chart": (
-            "The x axis is the update step; in each step all 25 units update once. The y axis is the overlap "
-            "with pattern 0, the stored pattern you are trying to recall. An overlap of 1 means perfect recall; "
-            "near 0 means the state has nothing in common with it. Look at where the line ends."
+            'The x axis is the update step; in each step all 100 units update once. The y axis is the overlap with pattern 0, the stored pattern you are trying to recall. An overlap of 1 means perfect recall; near 0 means the state has nothing in common with it. Look at where the line ends.'
         ),
         "try_this": [
-            "Click Default (3 patterns). The line starts at 0.6, because 20 percent of units were flipped, and "
-            "jumps to 1 after one step. The network cleaned up the noisy cue and recalled pattern 0 exactly.",
-            "Keep 3 patterns and set Noise fraction to 0.3. The line now ends near 0.36 instead of 1. The cue was "
-            "too damaged, and the network settled into a different stable state, not the stored memory.",
-            "With Noise fraction still at 0.3, set Stored patterns to 1. The line goes back to 1. With only one "
-            "memory, there is nothing for the cue to be confused with, so recall succeeds.",
+            'Click Default (5 patterns). The line starts at 0.6, because 20 percent of units were flipped, and jumps to 1 after one step. The network cleaned up the noisy cue and recalled pattern 0 exactly.',
+            'Click Near capacity (14 p.). The line climbs to 0.9, then drifts back and ends at 0.6. With about 14 patterns in 100 units the memories interfere, and the network settles in a state that is not the stored pattern.',
+            'Keep 14 patterns and set Noise fraction to 0.1. The line now ends at 1. Near capacity, recall still works from a cleaner cue, so capacity depends on how damaged the cue is.',
         ],
         "in_a_study": (
-            "Hopfield networks are used as models of memory recall and pattern completion, for example in "
-            "the hippocampus. Researchers report storage capacity, meaning how many patterns can be recalled "
-            "per unit, and how much noise a cue can carry before recall fails."
+            'Hopfield networks are used as models of memory recall and pattern completion, for example in the hippocampus. Researchers report storage capacity, meaning how many patterns can be recalled per unit, and how much noise a cue can carry before recall fails.'
         ),
         "common_mistake": (
-            "Assuming more stored patterns always fail at the same noise level. With only 25 units, as here, "
-            "results depend on the exact random patterns, so check several settings before drawing a capacity limit."
+            'Treating the capacity of about 0.14 patterns per unit as a sharp cut-off. It is an average for large networks with random patterns; in a small network, recall of one pattern can fail earlier or later.'
         ),
     },
     "rate_network": {
         "what_for": (
-            "You use a firing-rate network to describe how average activity, not single spikes, flows between "
-            "connected units. Each unit's rate, meaning how active it is, moves toward a squashed version of its "
-            "total input. It helps you see how inputs, connection weights and speed of response shape activity over time."
+            "You use a firing-rate network to describe how average activity, not single spikes, flows between connected units. Each unit's rate, meaning how active it is, moves toward a squashed version of its total input. It helps you see how inputs, connection weights and speed of response shape activity over time."
         ),
         "read_chart": (
-            "The x axis is time in milliseconds. The y axis is firing rate, scaled from 0 to 1. Each line is one "
-            "of the 5 units; only Unit 1 receives the external input. Look at the level each line settles at and "
-            "how fast it gets there."
+            'The x axis is time in milliseconds. The y axis is firing rate, scaled from 0 to 1. Each line is one of the 5 units: units 1 and 2 are excitatory and units 3 to 5 are inhibitory. Only Unit 1 receives the external input. Look at the level each line settles at and how fast it gets there.'
         ),
         "try_this": [
-            "Click Default. Unit 1 climbs to about 0.72 while the other units settle near 0.5. A unit with almost "
-            "no input sits halfway, and the extra input pushes Unit 1 higher.",
-            "Set Time constant to 50. The lines end at the same levels, but they take about five times longer "
-            "to get there. The time constant sets speed, not the final value.",
-            "Set External input to 5. Unit 1 rises close to 1, but the other units barely move. In this page's "
-            "network the connections between units are weak, so Unit 1 hardly drives the others.",
+            'Click Low E-E, then Strong E-E. Unit 2 settles near 0.39 with Low E-E and near 0.70 with Strong E-E, and Unit 1 rises too. Units 1 and 2 excite each other, so stronger excitatory connections lift both.',
+            'Click Default and set Inhibitory weight (neg.) to 2.0. Every line settles lower, between about 0.29 and 0.41. The inhibitory units pull all the others down.',
+            'Click Default and set Time constant to 50. The lines end at the same levels, but take about five times longer to get there. The time constant sets speed, not the final value.',
         ],
         "in_a_study": (
-            "Rate networks are used to model working memory, decision making and the activity of brain areas "
-            "recorded with many electrodes. Researchers fit or tune the connection weights and time constant, "
-            "and report stable activity levels and how fast activity changes."
+            'Rate networks are used to model working memory, decision making and the activity of brain areas recorded with many electrodes. Researchers fit or tune the connection weights and time constant, and report stable activity levels and how fast activity changes.'
         ),
         "common_mistake": (
-            "Treating rate as a count of real spikes. A rate model describes average activity, so it cannot "
-            "tell you about spike timing."
+            'Treating rate as a count of real spikes. A rate model describes average activity, so it cannot tell you about spike timing.'
         ),
     },
     # ── Dynamical systems ───────────────────────────────────────────────────
     "hodgkin_huxley": {
         "what_for": (
-            "You use the Hodgkin-Huxley model to see how a nerve cell makes a spike, a brief voltage pulse also "
-            "called an action potential. Sodium channels open fast and push the voltage up; potassium channels "
-            "open more slowly and pull it back down. It links ion channels to the shape and rate of spikes."
+            'You use the Hodgkin-Huxley model to see how a nerve cell makes a spike, a brief voltage pulse also called an action potential. Sodium channels open fast and push the voltage up; potassium channels open more slowly and pull it back down. It links ion channels to the shape and rate of spikes.'
         ),
         "read_chart": (
-            "The x axis is time in milliseconds, 100 ms in total. The y axis is membrane potential, the voltage "
-            "across the cell's membrane, in millivolts. Each tall narrow peak is one spike. Count the peaks and "
-            "look at their height and spacing."
+            "The x axis is time in milliseconds, 100 ms in total. The y axis is membrane potential, the voltage across the cell's membrane, in millivolts. Each tall narrow peak is one spike. Count the peaks and look at their height and spacing."
         ),
         "try_this": [
-            "Click Default (I=10). You see 7 spikes, each peaking near +40 mV and dipping to about -75 mV "
-            "afterwards. A steady current makes the cell fire again and again.",
-            "Click Sub-threshold (I=4). Despite its name, you see one spike at the start, then the voltage "
-            "settles with no more firing. Now set Injected current to 0: the line stays flat at -65 mV.",
-            "Click Default (I=10) and set Max Na conductance to 50. Only one spike appears and it peaks lower, "
-            "near +20 mV. With fewer sodium channels, the cell cannot keep firing.",
+            'Click Default (I=10). You see 7 spikes, each peaking near +40 mV and dipping to about -75 mV afterwards. A steady current makes the cell fire again and again.',
+            'Click Sub-threshold (I=2). The voltage rises only to about -60 mV and settles, with no spike. Now set Injected current to 4: one spike appears at the start, then the cell goes quiet. Spiking needs the voltage to pass a threshold.',
+            'Click Default (I=10) and set Max Na conductance to 50. Only one spike appears and it peaks lower, near +20 mV. With fewer sodium channels, the cell cannot keep firing.',
         ],
         "in_a_study": (
-            "The model is fitted to voltage recordings from real neurons, often with drugs that block one "
-            "channel type. Researchers report the maximum conductances, meaning how many channels of each type "
-            "are open at most, and the firing threshold and spike shape they produce."
+            'The model is fitted to voltage recordings from real neurons, often with drugs that block one channel type. Researchers report the maximum conductances, meaning how many channels of each type are open at most, and the firing threshold and spike shape they produce.'
         ),
         "common_mistake": (
-            "Using the original squid parameters for a mammal neuron. The equations are general, but the "
-            "numbers describe the squid giant axon and must be refitted for other cells."
+            'Using the original squid parameters for a mammal neuron. The equations are general, but the numbers describe the squid giant axon and must be refitted for other cells.'
         ),
     },
     "lif_neuron": {
@@ -183,31 +129,21 @@ GUIDES: dict[str, dict] = {
     },
     "wilson_cowan": {
         "what_for": (
-            "You use the Wilson-Cowan model to describe two interacting populations of neurons: an excitatory "
-            "group that boosts activity and an inhibitory group that suppresses it. It is used to ask when "
-            "such a circuit settles to a steady level and when it can produce rhythms."
+            'You use the Wilson-Cowan model to describe two interacting populations of neurons: an excitatory group that boosts activity and an inhibitory group that suppresses it. It is used to ask when such a circuit settles to a steady level and when it produces a rhythm, a repeating rise and fall.'
         ),
         "read_chart": (
-            "The x axis is time in milliseconds. The y axis is population activity, the fraction of the group "
-            "that is active, from 0 to 1. The E line is the excitatory group and the I line is the inhibitory group. "
-            "Look at whether each line settles and at what level."
+            'The x axis is time in milliseconds. The y axis is population activity, the fraction of the group that is active, from 0 to 1. The E line is the excitatory group and the I line is the inhibitory group. Look at whether the lines settle flat or keep rising and falling.'
         ),
         "try_this": [
-            "Click Default (osc.). Despite the name, on this page E climbs to almost 1 within a few milliseconds "
-            "and stays flat, and I settles near 0.4. Strong self-excitation drives the excitatory group to its maximum.",
-            "Set E→E coupling to 0. E now settles near 0.2 instead of 1. Without excitatory cells exciting each "
-            "other, there is no runaway, and activity stays low.",
-            "Keep E→E coupling at 0 and move I→E coupling from 0 to 20. E settles near 0.78 at 0 and near 0.1 "
-            "at 20. Stronger inhibition onto the excitatory group holds its activity down.",
+            'Click Default (oscillation). E and I keep rising and falling; E swings between about 0.10 and 0.27, with one cycle about every 51 ms. Excitation builds up, switches on inhibition, which shuts excitation down, and the cycle repeats.',
+            'Click Fixed point (low drive). E settles near 0.03 and stays flat. With a little less drive, the excitatory group never gets past its threshold, so no rhythm starts.',
+            'Click High drive (settles). The lines wiggle at first, the wiggles die out within about 200 ms, and E settles near 0.32. Too much drive also stops the rhythm, this time at a high steady level.',
         ],
         "in_a_study": (
-            "The model is used to explain brain rhythms, such as gamma oscillations, and signals like the EEG, "
-            "the electrical activity recorded from the scalp. Researchers report the coupling strengths and "
-            "whether the circuit sits at a steady state or oscillates, often shown in a phase plane, a plot of E against I."
+            'The model is used to explain brain rhythms and signals like the EEG, the electrical activity recorded from the scalp. Researchers report the coupling strengths and whether the circuit sits at a steady state or oscillates, often shown in a phase plane, a plot of E against I.'
         ),
         "common_mistake": (
-            "Trusting oscillations from a coarse simulation. If the time step is large compared with the time "
-            "constant, the computer can produce wiggles the real equations do not have, so recheck with a smaller step."
+            'Trusting oscillations from a coarse simulation. If the time step is large compared with the time constant, the computer can produce wiggles the real equations do not have, so recheck with a smaller step.'
         ),
     },
     # ── Bayesian ────────────────────────────────────────────────────────────
@@ -242,31 +178,21 @@ GUIDES: dict[str, dict] = {
     },
     "kalman_filter": {
         "what_for": (
-            "You use the Kalman filter to track a hidden quantity that changes over time from noisy measurements. "
-            "At each step it predicts, then corrects the prediction by part of the measurement error. "
-            "It is a model of how the brain could track a moving target or a changing world."
+            'You use the Kalman filter to track a hidden quantity that changes over time from noisy measurements. At each step it predicts, then corrects the prediction by part of the measurement error. It is a model of how the brain could track a moving target or a changing world.'
         ),
         "read_chart": (
-            "The x axis is the time step. The y axis is the signal value. True signal is the hidden quantity, "
-            "Noisy observations are what is measured, and Kalman estimate is the filter's best guess. "
-            "Look at how closely the estimate follows the true signal compared with the observations."
+            "The x axis is the time step. The y axis is the signal value. True signal is the hidden quantity, a random walk that takes a random step each time; Noisy observations are what is measured; Kalman estimate is the filter's best guess. Look at how closely the estimate follows the true signal compared with the observations."
         ),
         "try_this": [
-            "Click Default. The Kalman estimate is smoother than the Noisy observations and stays closer to the "
-            "True signal. The filter averages out measurement noise.",
-            "Click Very noisy obs. The observations scatter much more widely, yet the estimate still follows the "
-            "wave. With noisier measurements, the filter trusts each new one less.",
-            "Click Default and set Process noise to 0.01. The estimate becomes very smooth, and peaks lower and later "
-            "than the true wave. The filter now assumes the signal barely changes, so it reacts too slowly.",
+            'Click Default. The Kalman estimate is smoother than the Noisy observations and stays closer to the True signal. The filter averages out measurement noise.',
+            'Set Process noise to 5. The true signal now wanders much further, and the estimate follows the observations closely; the caption says it moves 77 percent of the way toward each one. When the world changes fast, old information is less useful.',
+            'Set Process noise to 0.1 and Observation noise to 0.1. The caption now reports 62 percent. When both noises are equal, the filter settles on this same fraction, which you can check against the Check yourself answer.',
         ],
         "in_a_study": (
-            "Kalman filters are fitted to tracking and motor control tasks, and to learning tasks where the "
-            "environment drifts. Researchers report the process noise and observation noise, or the Kalman gain, "
-            "the fraction of each surprise used to update the estimate, which acts like a learning rate."
+            'Kalman filters are fitted to tracking and motor control tasks, and to learning tasks where the environment drifts. Researchers report the process noise and observation noise, or the Kalman gain, the fraction of each surprise used to update the estimate, which acts like a learning rate.'
         ),
         "common_mistake": (
-            "Assuming the filter is optimal no matter what. It is only best when its assumed noise levels "
-            "and its model of how the signal changes match reality; wrong assumptions give lagging or jumpy estimates."
+            'Assuming the filter is optimal no matter what. It is only best when its assumed noise levels and its model of how the signal changes match reality; wrong assumptions give lagging or jumpy estimates.'
         ),
     },
     "predictive_coding": {
@@ -417,32 +343,21 @@ GUIDES: dict[str, dict] = {
     },
     "multi_armed_bandit": {
         "what_for": (
-            "You use the multi-armed bandit to study the trade-off between exploring, trying options to learn about them, "
-            "and exploiting, picking the one that looks best. Each arm is like a slot machine with its own chance of "
-            "paying out. Two strategies are compared: epsilon-greedy and UCB1."
+            'You use the multi-armed bandit to study the trade-off between exploring, trying options to learn about them, and exploiting, picking the one that looks best. Each arm is like a slot machine with its own chance of paying out. Two strategies are compared: epsilon-greedy and UCB1.'
         ),
         "read_chart": (
-            "The x axis is the trial number. The y axis is cumulative regret, the total reward lost so far by not "
-            "picking the best arm every time. Each line is one strategy. A line that flattens means the strategy has "
-            "found the best arm; a steady climb means it keeps paying for its choices."
+            'The x axis is the trial number. The y axis is cumulative regret, the total reward lost so far by not picking the best arm every time. Each line is one strategy. A line that flattens means the strategy has found the best arm; a steady climb means it keeps paying for its choices.'
         ),
         "try_this": [
-            "Click Default (ε=0.1), which sets Exploration rate to 0.1. The epsilon-greedy line ends near 20 and "
-            "the UCB1 line near 55. In this run, picking a "
-            "random arm 10 percent of the time lost less than UCB1's systematic trying.",
-            "Set Exploration rate to 0.4. The epsilon-greedy line now climbs steeply and ends above UCB1. Exploring "
-            "40 percent of the time keeps paying for arms you already know are worse.",
-            "Set Exploration rate back to 0.1 and Number of arms to 2. Now the UCB1 line ends lower than "
-            "epsilon-greedy. Which strategy wins depends on the problem.",
+            "Click Default (ε=0.1), which sets Exploration rate to 0.1. The epsilon-greedy line ends near 23 and the UCB1 line near 57. In this run, picking a random arm 10 percent of the time lost less than UCB1's systematic trying.",
+            'Set Exploration rate to 0.4. The epsilon-greedy line now climbs steeply and ends near 81, above UCB1, while the UCB1 line does not change. Exploring 40 percent of the time keeps paying for arms you already know are worse.',
+            'Set Exploration rate back to 0.1 and Number of arms to 2. Now the UCB1 line ends lower than epsilon-greedy. Which strategy wins depends on the problem.',
         ],
         "in_a_study": (
-            "Bandit tasks are used to measure how people and animals balance exploring and exploiting. Models are "
-            "fitted to choices, and researchers report the learning rate, choice randomness, and sometimes a bonus "
-            "for uncertain options, which plays the role of UCB1's exploration bonus."
+            "Bandit tasks are used to measure how people and animals balance exploring and exploiting. Models are fitted to choices, and researchers report the learning rate, choice randomness, and sometimes a bonus for uncertain options, which plays the role of UCB1's exploration bonus."
         ),
         "common_mistake": (
-            "Trusting one run. This page shows a single random run; with low exploration, other runs can lock onto "
-            "a poor arm and lose far more, so average over many runs before comparing strategies."
+            'Trusting one run. This page shows a single random run; with low exploration, other runs can lock onto a poor arm and lose far more, so average over many runs before comparing strategies.'
         ),
     },
 }

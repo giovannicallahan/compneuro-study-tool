@@ -134,51 +134,78 @@ def _sigmoid(x):
     return 1.0 / (1.0 + np.exp(-np.clip(x, -500, 500)))
 
 
+def _wc_sigmoid(x, a, theta):
+    """Wilson-Cowan (1972) response function, shifted so that S(0) = 0."""
+    return 1.0 / (1.0 + np.exp(-a * (x - theta))) - 1.0 / (1.0 + np.exp(a * theta))
+
+
+def _wc_sigmoid_inv(y, a, theta):
+    """Inverse of _wc_sigmoid (NaN outside its range)."""
+    z = y + 1.0 / (1.0 + np.exp(a * theta))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return theta - np.log(1.0 / z - 1.0) / a
+
+
 def run_wilson_cowan(
-    c_ee: float = 12.0,
-    c_ei: float = 4.0,
-    c_ie: float = 13.0,
-    c_ii: float = 11.0,
+    c_ee: float = 16.0,
+    c_ei: float = 15.0,
+    c_ie: float = 12.0,
+    c_ii: float = 3.0,
     I_e: float = 1.25,
     I_i: float = 0.0,
-    T: float = 500.0,
-    dt: float = 0.5,
-    tau_e: float = 1.0,
-    tau_i: float = 1.0,
+    T: float = 300.0,
+    dt: float = 0.05,
+    tau_e: float = 10.0,
+    tau_i: float = 10.0,
+    a_e: float = 1.3,
+    theta_e: float = 4.0,
+    a_i: float = 2.0,
+    theta_i: float = 3.7,
+    r: float = 1.0,
 ) -> dict:
-    """Integrate the Wilson-Cowan E-I population model.
+    """Integrate the Wilson-Cowan E-I population model (Wilson & Cowan, 1972).
+
+    tau_e dE/dt = -E + (k_e - r E) S_e(c_ee E - c_ie I + I_e)
+    tau_i dI/dt = -I + (k_i - r I) S_i(c_ei E - c_ii I + I_i)
+
+    S(x) = 1/(1+exp(-a(x-theta))) - 1/(1+exp(a theta)); k is the maximum of S.
+    Naming: c_ei is the E→I coupling, c_ie the I→E coupling.
+    Defaults are the classic limit-cycle parameters (c1=16, c2=12, c3=15, c4=3,
+    P=1.25).  Euler steps of dt = 0.05 ms are small relative to tau = 10 ms,
+    so the oscillations are properties of the equations, not of the step size.
 
     Returns
     -------
     dict: t, E, I_pop, nullclines (for phase portrait)
     """
+    k_e = 1.0 - 1.0 / (1.0 + np.exp(a_e * theta_e))
+    k_i = 1.0 - 1.0 / (1.0 + np.exp(a_i * theta_i))
     n_steps = int(T / dt)
     t = np.arange(n_steps) * dt
     E = np.zeros(n_steps)
     I_pop = np.zeros(n_steps)
-    E[0], I_pop[0] = 0.1, 0.05
+    e, ip = 0.1, 0.05
+    off_e = 1.0 / (1.0 + np.exp(a_e * theta_e))
+    off_i = 1.0 / (1.0 + np.exp(a_i * theta_i))
+    exp = np.exp
+    for i in range(n_steps):
+        E[i] = e
+        I_pop[i] = ip
+        xe = c_ee * e - c_ie * ip + I_e
+        xi = c_ei * e - c_ii * ip + I_i
+        se = 1.0 / (1.0 + exp(-a_e * (xe - theta_e))) - off_e
+        si = 1.0 / (1.0 + exp(-a_i * (xi - theta_i))) - off_i
+        e, ip = (e + dt * (-e + (k_e - r * e) * se) / tau_e,
+                 ip + dt * (-ip + (k_i - r * ip) * si) / tau_i)
 
-    for i in range(1, n_steps):
-        e, ip = E[i - 1], I_pop[i - 1]
-        dE = (-e + _sigmoid(c_ee * e - c_ie * ip + I_e)) / tau_e
-        dI = (-ip + _sigmoid(c_ei * e - c_ii * ip + I_i)) / tau_i
-        E[i] = e + dt * dE
-        I_pop[i] = ip + dt * dI
-
-    # Compute nullclines on a grid for phase portrait
-    e_grid = np.linspace(0, 1, 100)
-    # E-nullcline: dE/dt=0 → E = S(c_ee*E - c_ie*I + I_e) → solve numerically
-    # Approximate: for each E, find I_null_E such that E = S(c_ee*E - c_ie*I + I_e)
-    # → c_ie*I = c_ee*E - logit(E) + I_e (where logit(E) = log(E/(1-E)))
-    eps = 1e-6
-    E_safe = np.clip(e_grid, eps, 1 - eps)
-    logit_E = np.log(E_safe / (1 - E_safe))
-    I_null_E = (c_ee * e_grid - logit_E + I_e) / (c_ie + eps)
-
-    i_grid = np.linspace(0, 1, 100)
-    I_safe = np.clip(i_grid, eps, 1 - eps)
-    logit_I = np.log(I_safe / (1 - I_safe))
-    E_null_I = (logit_I + c_ii * i_grid - I_i) / (c_ei + eps)
+    # Nullclines: E-nullcline as I(E), I-nullcline as E(I)
+    e_grid = np.linspace(0.0, 0.5, 200)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        I_null_E = (c_ee * e_grid + I_e
+                    - _wc_sigmoid_inv(e_grid / (k_e - r * e_grid), a_e, theta_e)) / c_ie
+        i_grid = np.linspace(0.0, 0.5, 200)
+        E_null_I = (_wc_sigmoid_inv(i_grid / (k_i - r * i_grid), a_i, theta_i)
+                    + c_ii * i_grid - I_i) / c_ei
 
     return {
         "t": t,

@@ -1,0 +1,48 @@
+"""What you see when a slider is moved DOWN, keyed by "<model id>.<parameter name>".
+
+Attached to each ParamSpec.down_effect by models/registry.py (only where the
+record does not already define one).
+"""
+
+DOWN_EFFECTS: dict[str, str] = {
+    "psychometric.alpha": "The curve slides left: a weaker stimulus is now enough to be detected.",
+    "psychometric.beta": "The curve gets steeper: performance jumps from guessing to near-perfect over a narrow range of intensities.",
+    "psychometric.gamma": "The left tail of the curve drops: fewer correct answers come from guessing alone.",
+    "psychometric.lapse": "The upper ceiling of the curve rises towards 100%: fewer careless errors on easy trials.",
+    "sdt_2afc.s": "The curve rises more slowly: a stronger signal is needed for the same accuracy.",
+    "weber_fechner.k": "The whole curve is squashed down: the same physical intensity feels weaker.",
+    "weber_fechner.x0": "The curve starts rising earlier: weaker stimuli can already be felt.",
+    "stevens_power.k": "The whole curve shifts down: all magnitudes are judged smaller.",
+    "stevens_power.n": "The curve bends over and flattens: large physical changes produce only small perceived changes.",
+    "softmax_choice.tau": "Choices become more consistent: the curve turns into a sharp step, so the better option is picked almost every time.",
+    "softmax_choice.b": "The curve slides left: a smaller advantage is enough to prefer option A.",
+    "hyperbolic_discount.A": "The whole curve shifts down: all delayed values are smaller.",
+    "hyperbolic_discount.k": "Value drops more slowly: the reward keeps most of its worth even after long delays.",
+    "exponential_discount.A": "The curve scales down: all delayed values are smaller.",
+    "exponential_discount.k": "Value falls more slowly: the reward keeps most of its worth even after long delays.",
+    "prospect_value.alpha": "The gain curve bends more: each extra unit of gain adds less and less value.",
+    "prospect_value.beta": "The loss curve bends more: each extra unit of loss adds less and less pain.",
+    "prospect_value.lam": "Losses hurt less: the kink at zero becomes shallower, and at 1 losses and gains are weighted equally.",
+    "hick_hyman.a": "The whole curve shifts down: all reaction times are shorter.",
+    "hick_hyman.b": "The slope flattens: adding alternatives costs less extra time.",
+    "fitts_law.a": "The whole curve shifts down: all movements are faster.",
+    "fitts_law.b": "The curve flattens: far or small targets add less extra time.",
+    "fitts_law.W": "With a narrower target the curve moves up: every distance takes longer because the target is harder to hit.",
+    "speed_accuracy.lam": "The ceiling drops: even with unlimited time, performance stays lower.",
+    "speed_accuracy.beta": "Accuracy rises more slowly: more time is needed to approach the ceiling.",
+    "speed_accuracy.delta": "The curve shifts left: useful information arrives earlier, so accuracy leaves chance sooner.",
+    "effort_discount.R": "The curve shifts down: the task is less attractive at all effort levels.",
+    "effort_discount.k": "The curve drops more slowly: the reward stays worth it even at high effort.",
+    "rescorla_wagner.lam": "Learning levels off at a lower value.",
+    "rescorla_wagner.ab": "Learning is slower: the curve rises more gradually and takes more trials to level off.",
+    "ebbinghaus_savings.k": "The whole curve shifts down: less is retained at all intervals.",
+    "ebbinghaus_savings.c": "Forgetting is slower: the curve drops more gently.",
+    "practice_power.a": "The curve levels off lower: the best possible time is faster.",
+    "practice_power.b": "The first trial is faster: there is less room for improvement.",
+    "practice_power.c": "The curve drops more gently: practice pays off more slowly.",
+    "ddm_accuracy.A": "Accuracy falls: with a lower bound less evidence is collected before deciding.",
+    "ddm_accuracy.k": "Accuracy rises more slowly with signal strength.",
+    "ddm_rt.A": "Response time falls: less evidence is collected before deciding.",
+    "ddm_rt.k": "Response time stays long over a wider range of signal strengths: weak evidence builds up slowly.",
+    "ddm_rt.TR": "The whole response-time curve shifts down: all responses are faster.",
+}

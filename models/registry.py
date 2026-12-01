@@ -148,3 +148,11 @@ from models.guides_existing import GUIDES as _GUIDES_EXISTING  # noqa: E402
 for _gid, _guide in {**_GUIDES_COGVIZ, **_GUIDES_EXISTING}.items():
     if _gid in _REGISTRY:
         _REGISTRY[_gid].guide = _guide
+
+# Attach "when you lower it" captions where a record does not define its own.
+from models.down_effects import DOWN_EFFECTS as _DOWN_EFFECTS  # noqa: E402
+
+for _rec in _REGISTRY.values():
+    for _p in _rec.params:
+        if not _p.down_effect:
+            _p.down_effect = _DOWN_EFFECTS.get(f"{_rec.id}.{_p.name}")

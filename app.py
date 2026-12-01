@@ -205,7 +205,7 @@ def _make_model_card(rec, accent):
                               color=_LEVEL_BADGE.get(rec.level, "secondary"),
                               className="me-1", style={"fontSize": "0.7rem"}),
                     dbc.Badge(rec.family, color="secondary",
-                              className="me-1", style={"fontSize": "0.7rem", "opacity": "0.7"}),
+                              className="me-1", style={"fontSize": "0.7rem"}),
                 ], className="mb-1"),
                 html.H6(rec.name, className="card-title fw-bold mb-1",
                         style={"fontSize": "0.92rem", "color": "var(--text)"}),

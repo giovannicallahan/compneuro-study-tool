@@ -24,8 +24,13 @@ def run_perceptron(
     lr: float = 0.1,
     n_epochs: int = 20,
     seed: int = 42,
+    w_init: np.ndarray | None = None,
+    b_init: float = 0.0,
 ) -> dict:
     """Train a binary perceptron on 2-D data X with labels y ∈ {0, 1}.
+
+    w_init / b_init: optional starting weights and bias.  When w_init is None
+    the weights start small and random (seeded).
 
     Returns
     -------
@@ -37,8 +42,11 @@ def run_perceptron(
     """
     rng = np.random.default_rng(seed)
     n_samples, n_features = X.shape
-    w = rng.normal(0, 0.1, n_features)
-    b = 0.0
+    if w_init is None:
+        w = rng.normal(0, 0.1, n_features)
+    else:
+        w = np.asarray(w_init, dtype=float).copy()
+    b = float(b_init)
 
     weights_history = [(w.copy(), b)]
     accuracy_history = []
@@ -182,7 +190,13 @@ def run_hopfield(
 
     state = probe.copy().astype(float)
     trajectory = [state.copy()]
-    energy = [-0.5 * state @ W @ state]
+    def _energy(s):
+        # Some BLAS builds raise spurious floating-point warnings in matmul;
+        # the result is exact for ±1 states, so silence them here.
+        with np.errstate(all="ignore"):
+            return float(-0.5 * np.dot(s, np.dot(W, s)))
+
+    energy = [_energy(state)]
 
     for _ in range(n_steps):
         # Asynchronous update (random order)
@@ -191,7 +205,7 @@ def run_hopfield(
             h = np.dot(W[i], state)
             state[i] = 1.0 if h >= 0 else -1.0
         trajectory.append(state.copy())
-        energy.append(-0.5 * state @ W @ state)
+        energy.append(_energy(state))
 
     return {
         "trajectory": np.array(trajectory),
@@ -267,12 +281,21 @@ def make_rate_network_weights(
     w_ii: float = -0.8,
     seed: int = 42,
 ) -> np.ndarray:
-    """Create a simple E/I weight matrix."""
+    """Create a simple E/I weight matrix.
+
+    The first N // 2 units are excitatory, the rest inhibitory.  Each
+    connection has a random magnitude between 0.5 and 1 (seeded), scaled by:
+      E→E connections: w_ee
+      E→I connections: 1
+      connections from inhibitory units (onto E and I): -|w_ii|
+    Self-connections are zero.
+    """
     rng = np.random.default_rng(seed)
-    W = rng.uniform(-0.1, 0.1, (N, N))
-    # First half excitatory, second half inhibitory
+    U = rng.uniform(0.5, 1.0, (N, N))
     half = N // 2
-    W[:, :half] = np.abs(W[:, :half]) * w_ee
-    W[:, half:] = -np.abs(W[:, half:]) * abs(w_ii)
+    W = np.zeros((N, N))
+    W[:half, :half] = w_ee * U[:half, :half]       # E → E
+    W[half:, :half] = U[half:, :half]              # E → I
+    W[:, half:] = -abs(w_ii) * U[:, half:]         # I → E and I → I
     np.fill_diagonal(W, 0)
     return W

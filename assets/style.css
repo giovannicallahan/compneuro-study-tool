@@ -495,3 +495,9 @@ html.theme-light .offcanvas-sidebar .btn-close { filter: none; }
 .guide-subhead { font-size: 0.92rem; font-weight: 600; color: var(--text); margin: 1rem 0 0.35rem; }
 .guide-steps { padding-left: 1.25rem; }
 .guide-steps li { margin-bottom: 0.4rem; }
+
+/* Badges: fixed pairs that pass 4.5:1 in both themes */
+.badge.bg-success   { background-color: #1a7f37 !important; color: #fff !important; }
+.badge.bg-warning   { background-color: #9a6700 !important; color: #fff !important; }
+.badge.bg-danger    { background-color: #cf222e !important; color: #fff !important; }
+.badge.bg-secondary { background-color: #57606a !important; color: #fff !important; }

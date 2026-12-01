@@ -188,7 +188,9 @@ def run_bandit(
     -------
     dict: trials, regret_eps, regret_ucb, Q_eps, Q_ucb, arm_counts_eps, arm_counts_ucb
     """
-    rng = np.random.default_rng(seed)
+    # Separate generators: changing epsilon must not change the UCB1 run.
+    rng = np.random.default_rng(seed)            # epsilon-greedy choices and rewards
+    rng_ucb = np.random.default_rng(seed + 1)    # UCB1 rewards
     if true_means is None:
         true_means = np.linspace(0.1, 0.9, n_arms)
     true_means = np.asarray(true_means)
@@ -224,7 +226,7 @@ def run_bandit(
         else:
             bonus = np.sqrt(2.0 * np.log(t + 1) / (N_ucb + 1e-9))
             a_ucb = int(np.argmax(Q_ucb + bonus))
-        r_ucb = int(rng.random() < true_means[a_ucb])
+        r_ucb = int(rng_ucb.random() < true_means[a_ucb])
         N_ucb[a_ucb] += 1
         Q_ucb[a_ucb] += (r_ucb - Q_ucb[a_ucb]) / N_ucb[a_ucb]
         cum_ucb += best_mean - true_means[a_ucb]

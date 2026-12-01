@@ -62,19 +62,29 @@ def run_kalman_filter(
     true_amplitude: float = 3.0,
     seed: int = 42,
 ) -> dict:
-    """1D Kalman filter tracking a slowly varying signal.
+    """1D Kalman filter tracking a random-walk signal.
+
+    The hidden signal is exactly the process the filter assumes:
+        x_t = x_{t-1} + w_t,  w_t ~ N(0, Q)       (Q = process_noise, a variance)
+        y_t = x_t + v_t,      v_t ~ N(0, R)       (R = obs_noise, a variance)
+    The process and observation noise use separate seeded generators, so
+    changing R does not change the hidden signal.  Changing Q changes both the
+    hidden signal (bigger steps) and the filter's assumption about it.
+    `true_amplitude` is kept for backward compatibility and is unused.
 
     Returns
     -------
     dict: t, true_signal, observations, filtered, uncertainty, kalman_gain
     """
-    rng = np.random.default_rng(seed)
+    rng_proc = np.random.default_rng(seed)
+    rng_obs = np.random.default_rng(seed + 1)
     t = np.arange(n_steps)
-    true_signal = true_amplitude * np.sin(2 * np.pi * t / n_steps) + rng.normal(0, process_noise, n_steps).cumsum() * 0.1
-    observations = true_signal + rng.normal(0, np.sqrt(obs_noise), n_steps)
+    true_signal = np.cumsum(rng_proc.normal(0.0, np.sqrt(process_noise), n_steps))
+    observations = true_signal + rng_obs.normal(0.0, np.sqrt(obs_noise), n_steps)
 
+    # The walk starts from 0, which the filter knows exactly (P = 0).
     x_hat = 0.0
-    P = 1.0
+    P = 0.0
     filtered = np.zeros(n_steps)
     uncertainty = np.zeros(n_steps)
     kalman_gain = np.zeros(n_steps)

@@ -20,10 +20,21 @@ def _nn_sim_perceptron(params):
         make_linearly_separable_data, run_perceptron,
     )
     X, y = make_linearly_separable_data()
-    result = run_perceptron(X, y, lr=params["lr"], n_epochs=int(params["n_epochs"]))
+    # Start from a deliberately poor boundary (it misclassifies about half the
+    # points) so that learning across epochs is visible.
+    result = run_perceptron(X, y, lr=params["lr"], n_epochs=int(params["n_epochs"]),
+                            w_init=np.array([-2.0, 1.0]), b_init=1.0)
     acc = result["accuracy_history"]
-    return {"x": np.arange(1, len(acc) + 1), "y": acc,
-            "caption": f"The perceptron reaches {acc[-1]*100:.0f}% accuracy on the training set by the final epoch."}
+    full = np.flatnonzero(acc >= 1.0)
+    if full.size and full[0] == 0:
+        caption = "Starting from a poor boundary, the perceptron reaches 100% accuracy within the first epoch."
+    elif full.size:
+        caption = (f"Starting from a poor boundary, the perceptron is at {acc[0]*100:.0f}% accuracy after "
+                   f"the first epoch and reaches 100% at epoch {full[0] + 1}.")
+    else:
+        caption = (f"Starting from a poor boundary, the perceptron is at {acc[0]*100:.0f}% accuracy after "
+                   f"the first epoch and ends at {acc[-1]*100:.0f}% after {len(acc)} epochs.")
+    return {"x": np.arange(1, len(acc) + 1), "y": acc, "caption": caption}
 
 
 def _nn_sim_mlp(params):
@@ -39,14 +50,19 @@ def _nn_sim_hopfield(params):
     from modules.neural_networks.simulations import (
         make_hopfield_patterns, add_noise, run_hopfield,
     )
-    patterns = make_hopfield_patterns(n_patterns=int(params["n_patterns"]), N=25)
+    patterns = make_hopfield_patterns(n_patterns=int(params["n_patterns"]), N=100)
     probe = add_noise(patterns[0], noise_frac=params["noise"])
     result = run_hopfield(patterns, probe, n_steps=int(params["n_steps"]))
     traj = result["trajectory"]
     N = traj.shape[1]
     overlaps = np.array([np.dot(traj[i], patterns[0]) / N for i in range(len(traj))])
+    if overlaps[-1] >= 0.995:
+        verdict = "pattern 0 is recalled exactly"
+    else:
+        verdict = "recall is incomplete: the network settled in a different state"
     return {"x": np.arange(len(overlaps)), "y": overlaps,
-            "caption": f"The network retrieves a stored pattern with overlap {overlaps[-1]:.2f} after {int(params['n_steps'])} update steps."}
+            "caption": (f"After {int(params['n_steps'])} update steps the overlap with pattern 0 is "
+                        f"{overlaps[-1]:.2f}, so {verdict}.")}
 
 
 def _nn_sim_rate(params):
@@ -87,10 +103,29 @@ def _ds_sim_wc(params):
     result = run_wilson_cowan(c_ee=params["c_ee"], c_ei=params["c_ei"],
                               c_ie=params["c_ie"], c_ii=params["c_ii"],
                               I_e=params["I_e"])
-    traces = [{"x": result["t"], "y": result["E"], "name": "E (excitatory)"},
-              {"x": result["t"], "y": result["I_pop"], "name": "I (inhibitory)"}]
-    return {"x": result["t"], "y": result["E"], "traces": traces,
-            "caption": "Excitatory and inhibitory population firing rates evolve over time, showing whether the network settles to a fixed point or oscillates."}
+    t_full, E_full, I_full = result["t"], result["E"], result["I_pop"]
+    # Judge the long-run behaviour from the last third of the run.
+    late = E_full[t_full >= t_full[-1] * 2 / 3]
+    amp = float(late.max() - late.min())
+    if amp > 0.01:
+        d = np.diff(late)
+        peaks = np.flatnonzero((d[:-1] > 0) & (d[1:] <= 0))
+        if peaks.size >= 2:
+            dt = t_full[1] - t_full[0]
+            period = float(np.mean(np.diff(peaks))) * dt
+            caption = (f"E and I keep oscillating: E swings between {late.min():.2f} and "
+                       f"{late.max():.2f} with a period of about {period:.0f} ms.")
+        else:
+            caption = (f"E is still changing at the end of the run, between {late.min():.2f} "
+                       f"and {late.max():.2f}.")
+    else:
+        caption = (f"Activity settles to a steady state (a fixed point): E near {E_full[-1]:.2f} "
+                   f"and I near {I_full[-1]:.2f}.")
+    step = 10  # plot every 0.5 ms; integration used 0.05 ms steps
+    t, E, I_pop = t_full[::step], E_full[::step], I_full[::step]
+    traces = [{"x": t, "y": E, "name": "E (excitatory)"},
+              {"x": t, "y": I_pop, "name": "I (inhibitory)"}]
+    return {"x": t, "y": E, "traces": traces, "caption": caption}
 
 
 # -- Bayesian ----------------------------------------------------------------
@@ -122,7 +157,9 @@ def _bay_sim_kalman(params):
         {"x": result["t"], "y": result["filtered"], "name": "Kalman estimate"},
     ]
     return {"x": result["t"], "y": result["filtered"], "traces": traces,
-            "caption": f"The Kalman filter tracks the hidden signal with process noise {params['Q']:.2f} and observation noise {params['R']:.1f}; higher process noise makes the estimate follow the observations more closely."}
+            "caption": (f"The Kalman filter tracks a random-walk signal (process noise {params['Q']:.2f}, "
+                        f"observation noise {params['R']:.1f}); by the end it moves "
+                        f"{result['kalman_gain'][-1]*100:.0f}% of the way toward each new observation.")}
 
 
 def _bay_sim_pred_coding(params):
@@ -136,7 +173,9 @@ def _bay_sim_pred_coding(params):
         {"x": result["t"], "y": result["pred_error"], "name": "Error"},
     ]
     return {"x": result["t"], "y": result["pred_error"], "traces": traces,
-            "caption": "The top-down prediction and bottom-up representation converge over time as prediction errors drive the representation toward the input."}
+            "caption": ("The representation follows the input, and the prediction catches up with the "
+                        "representation; the error (representation minus prediction) jumps at each change "
+                        "in the input and then shrinks.")}
 
 
 def _bay_sim_belief(params):
@@ -163,7 +202,10 @@ def _rl_sim_rw(params):
         {"x": result["trials"], "y": result["delta"], "name": "δ (prediction error)"},
     ]
     return {"x": result["trials"], "y": result["V"], "traces": traces,
-            "caption": f"Associative strength converges toward the reward probability of {params['reward_prob']:.2f} as prediction errors shrink with learning."}
+            "caption": (f"Associative strength V climbs toward 1 and the prediction errors shrink toward zero, because reward comes on every trial."
+                        if params["reward_prob"] >= 1.0 else
+                        f"Associative strength V moves toward the reward probability of {params['reward_prob']:.2f} and keeps "
+                        f"fluctuating around it, because every rewarded or unrewarded trial brings a new prediction error.")}
 
 
 def _rl_sim_td(params):
@@ -230,7 +272,7 @@ register(ModelRecord(
     params=[
         ParamSpec("lr", "α", "Learning rate", 0.01, 0.5, 0.1, 0.01, "",
                   "How much the weights change after each error.",
-                  "Learning is faster but may overshoot — the boundary oscillates more."),
+                  "Bigger corrections per mistake — the boundary leaves its poor starting position in fewer epochs."),
         ParamSpec("n_epochs", "N", "Epochs", 5, 50, 20, 1, "",
                   "Number of full passes through the training data.",
                   "More training — accuracy generally improves, then plateaus."),
@@ -255,6 +297,7 @@ register(ModelRecord(
     assumptions=[
         "The two classes are linearly separable.",
         "The same learning rate applies throughout training.",
+        "On this page training starts from a deliberately poor boundary, so you can watch it improve.",
     ],
     when_not_to_use=[
         "When classes are not linearly separable (e.g., XOR, the 'one or the other but not both' rule; use an MLP).",
@@ -306,7 +349,7 @@ register(ModelRecord(
         "the final classification linear."
     ),
     params=[
-        ParamSpec("lr", "α", "Learning rate", 0.001, 1.0, 0.1, 0.001, "",
+        ParamSpec("lr", "α", "Learning rate", 0.001, 1.0, 0.5, 0.001, "",
                   "Step size for gradient descent.", "Faster learning, but risk of oscillation."),
         ParamSpec("n_epochs", "N", "Epochs", 100, 5000, 2000, 100, "",
                   "Training steps on the XOR dataset.", "More training — loss generally falls further."),
@@ -373,9 +416,9 @@ register(ModelRecord(
          "journal": "Mathematics of Control, Signals and Systems", "url": ""},
     ],
     presets=[
-        {"label": 'Small network (H=2)', "params": {'lr': 0.1, 'n_epochs': 2000, 'hidden': 2}},
-        {"label": 'Default (H=4)', "params": {'lr': 0.1, 'n_epochs': 2000, 'hidden': 4}},
-        {"label": 'Large network (H=16)', "params": {'lr': 0.05, 'n_epochs': 2000, 'hidden': 16}},
+        {"label": 'Small network (H=2)', "params": {'lr': 0.5, 'n_epochs': 2000, 'hidden': 2}},
+        {"label": 'Default (H=4)', "params": {'lr': 0.5, 'n_epochs': 2000, 'hidden': 4}},
+        {"label": 'Large network (H=16)', "params": {'lr': 0.5, 'n_epochs': 2000, 'hidden': 16}},
     ],
     prerequisites=["perceptron"],
 ))
@@ -398,8 +441,8 @@ register(ModelRecord(
         "from any starting state."
     ),
     params=[
-        ParamSpec("n_patterns", "P", "Stored patterns", 1, 6, 3, 1, "",
-                  "Number of random ±1 patterns stored (each of size 25).",
+        ParamSpec("n_patterns", "P", "Stored patterns", 1, 25, 5, 1, "",
+                  "Number of random ±1 patterns stored (each of size 100).",
                   "More patterns stored — retrieval becomes noisier as capacity is approached."),
         ParamSpec("noise", "f", "Noise fraction", 0.0, 0.5, 0.2, 0.05, "",
                   "Fraction of bits flipped in the probe (0 = perfect, 0.5 = random).",
@@ -426,7 +469,7 @@ register(ModelRecord(
         ),
         EquationStep(
             r'C \approx 0.14 N',
-            'Capacity: the network can store at most ≈0.14N patterns before retrieval fails.',
+            'Capacity: the network can store at most ≈0.14N patterns before retrieval fails (about 14 for the N = 100 units here).',
         ),
     ],
     assumptions=[
@@ -464,8 +507,8 @@ register(ModelRecord(
     ],
     presets=[
         {"label": '1 pattern, low noise', "params": {'n_patterns': 1, 'noise': 0.1, 'n_steps': 20}},
-        {"label": 'Default (3 patterns)', "params": {'n_patterns': 3, 'noise': 0.2, 'n_steps': 20}},
-        {"label": 'Near capacity (5 p.)', "params": {'n_patterns': 5, 'noise': 0.2, 'n_steps': 20}},
+        {"label": 'Default (5 patterns)', "params": {'n_patterns': 5, 'noise': 0.2, 'n_steps': 20}},
+        {"label": 'Near capacity (14 p.)', "params": {'n_patterns': 14, 'noise': 0.2, 'n_steps': 20}},
     ],
     prerequisites=["perceptron"],
 ))
@@ -489,17 +532,17 @@ register(ModelRecord(
     ),
     params=[
         ParamSpec("w_ee", "W_EE", "E→E weight", 0.5, 3.0, 1.5, 0.1, "",
-                  "Excitatory-to-excitatory recurrent connection strength.",
-                  "More self-excitation — the network reaches a higher sustained firing rate."),
-        ParamSpec("w_ii", "W_II", "I→E weight (neg.)", 0.1, 2.0, 0.8, 0.1, "",
-                  "Inhibitory weight magnitude (applied negatively to excitatory units).",
-                  "Stronger inhibition — firing rates are suppressed and may oscillate."),
+                  "Strength of the excitatory connections between the two excitatory units (1 and 2).",
+                  "More mutual excitation — units 1 and 2 settle at higher firing rates."),
+        ParamSpec("w_ii", "W_II", "Inhibitory weight (neg.)", 0.1, 2.0, 0.8, 0.1, "",
+                  "Strength of the connections from the inhibitory units (3 to 5) onto every unit, applied as a negative weight.",
+                  "Stronger inhibition — every unit settles at a lower firing rate."),
         ParamSpec("tau", "τ", "Time constant", 5.0, 50.0, 10.0, 1.0, "ms",
                   "Membrane time constant — how fast rates change.",
                   "Slower dynamics — rates reach steady state more gradually."),
         ParamSpec("i_ext", "I", "External input", 0.0, 5.0, 1.0, 0.1, "",
                   "Constant drive applied to unit 1.",
-                  "Stronger drive — unit 1 fires more, spreading activity through the network."),
+                  "Stronger drive — unit 1 fires more and, through its connections, raises the other units a little."),
     ],
     simulate=_nn_sim_rate,
     x_label="Time (ms)",
@@ -634,7 +677,7 @@ register(ModelRecord(
          "journal": "Journal of Physiology", "url": ""},
     ],
     presets=[
-        {"label": 'Sub-threshold (I=4)', "params": {'I_ext': 4, 'gNa': 120, 'gK': 36}},
+        {"label": 'Sub-threshold (I=2)', "params": {'I_ext': 2, 'gNa': 120, 'gK': 36}},
         {"label": 'Default (I=10)', "params": {'I_ext': 10, 'gNa': 120, 'gK': 36}},
         {"label": 'High frequency (I=18)', "params": {'I_ext': 18, 'gNa': 120, 'gK': 36}},
     ],
@@ -741,38 +784,47 @@ register(ModelRecord(
         "With the right gains, they overshoot and produce oscillations."
     ),
     params=[
-        ParamSpec("c_ee", "c_EE", "E→E coupling", 0.0, 20.0, 12.0, 0.5, "",
-                  "Recurrent excitation strength.", "Stronger E-E coupling — more sustained activity."),
-        ParamSpec("c_ei", "c_EI", "E→I coupling", 0.0, 20.0, 4.0, 0.5, "",
-                  "How much E drives I.", "More E→I drive — stronger inhibitory feedback."),
-        ParamSpec("c_ie", "c_IE", "I→E coupling", 0.0, 20.0, 13.0, 0.5, "",
-                  "How much I suppresses E.", "Stronger inhibition of E — oscillation frequency may change."),
-        ParamSpec("c_ii", "c_II", "I→I coupling", 0.0, 20.0, 11.0, 0.5, "",
-                  "Recurrent inhibition strength.", "More I self-inhibition — inhibitory population is less stable."),
-        ParamSpec("I_e", "I_E", "External drive to E", 0.0, 3.0, 1.25, 0.05, "",
-                  "External input to the excitatory population.", "Stronger drive — higher baseline activity."),
+        ParamSpec("c_ee", "c_EE", "E→E coupling", 0.0, 20.0, 16.0, 0.5, "",
+                  "Recurrent excitation strength.",
+                  "Stronger self-excitation — larger oscillations; with too little (about 12 or less) activity stays at a low steady level."),
+        ParamSpec("c_ei", "c_EI", "E→I coupling", 0.0, 20.0, 15.0, 0.5, "",
+                  "How much E drives I.",
+                  "More E→I drive — stronger inhibitory feedback holds E lower; with too little (about 10 or less) E sits at a high steady level."),
+        ParamSpec("c_ie", "c_IE", "I→E coupling", 0.0, 20.0, 12.0, 0.5, "",
+                  "How much I suppresses E.",
+                  "Stronger inhibition of E — E is held lower; with weak inhibition E sits at a high steady level without oscillating."),
+        ParamSpec("c_ii", "c_II", "I→I coupling", 0.0, 20.0, 3.0, 0.5, "",
+                  "Recurrent inhibition strength (inhibitory cells inhibiting each other).",
+                  "More I self-inhibition — the inhibitory brake weakens, E settles higher and the oscillation stops (from about 8)."),
+        ParamSpec("I_e", "I_E", "External drive to E", 0.0, 4.0, 1.25, 0.05, "",
+                  "External input to the excitatory population.",
+                  "Stronger drive — activity rises; the oscillation starts at about 1.1 and dies out again at high drive (about 2.5 and above)."),
     ],
     simulate=_ds_sim_wc,
     x_label="Time (ms)",
     y_label="Population activity",
     equation_steps=[
         EquationStep(
-            r'S(x) = \frac{1}{1 + e^{-x}}',
-            'Sigmoid gain function: maps total input to activity in [0, 1].',
+            r'S(x) = \frac{1}{1 + e^{-a(x-\theta)}} - \frac{1}{1 + e^{a\theta}}',
+            'Sigmoid response function with a threshold θ and a slope a, shifted so that S(0) = 0: '
+            'a population is nearly silent until its input passes the threshold. '
+            'Here a = 1.3, θ = 4 for E and a = 2, θ = 3.7 for I.',
         ),
         EquationStep(
-            r'\tau_E \frac{dE}{dt} = -E + S(c_{EE} E - c_{IE} I + I_E)',
-            'E population: decays and is driven by net recurrent + external input passed through the sigmoid S from step 1.',
+            r'\tau_E \frac{dE}{dt} = -E + (k_E - E)\, S_E(c_{EE} E - c_{IE} I + I_E)',
+            'E population: decays, and is driven by recurrent excitation minus inhibition plus external drive, passed through S from step 1. '
+            'The factor (k_E − E) means cells that just fired cannot fire again at once (k_E is the largest value of S).',
         ),
         EquationStep(
-            r'\tau_I \frac{dI}{dt} = -I + S(c_{EI} E - c_{II} I)',
-            'I population: decays and is driven by E excitation minus self-inhibition.',
+            r'\tau_I \frac{dI}{dt} = -I + (k_I - I)\, S_I(c_{EI} E - c_{II} I)',
+            'I population: decays, and is driven by E excitation minus its own self-inhibition. Both time constants are 10 ms.',
         ),
     ],
     assumptions=[
         "Mean-field: each population is homogeneous.",
         "Instantaneous synaptic transmission.",
-        "Sigmoidal population gain function.",
+        "Sigmoidal population response with a firing threshold, and a refractory factor (k − E).",
+        "Integrated with small 0.05 ms steps, so oscillations come from the equations, not the step size.",
     ],
     when_not_to_use=[
         "When individual neuron variability or heterogeneity matters.",
@@ -800,9 +852,9 @@ register(ModelRecord(
          "journal": "Biophysical Journal", "url": ""},
     ],
     presets=[
-        {"label": 'Fixed point', "params": {'c_ee': 8, 'c_ei': 4, 'c_ie': 10, 'c_ii': 8, 'I_e': 1.0}},
-        {"label": 'Default (osc.)', "params": {'c_ee': 12, 'c_ei': 4, 'c_ie': 13, 'c_ii': 11, 'I_e': 1.25}},
-        {"label": 'High drive', "params": {'c_ee': 12, 'c_ei': 4, 'c_ie': 13, 'c_ii': 11, 'I_e': 2.5}},
+        {"label": 'Fixed point (low drive)', "params": {'c_ee': 16, 'c_ei': 15, 'c_ie': 12, 'c_ii': 3, 'I_e': 1.0}},
+        {"label": 'Default (oscillation)', "params": {'c_ee': 16, 'c_ei': 15, 'c_ie': 12, 'c_ii': 3, 'I_e': 1.25}},
+        {"label": 'High drive (settles)', "params": {'c_ee': 16, 'c_ei': 15, 'c_ie': 12, 'c_ii': 3, 'I_e': 3.0}},
     ],
     prerequisites=["lif_neuron"],
 ))
@@ -909,8 +961,9 @@ register(ModelRecord(
     ),
     params=[
         ParamSpec("Q", "Q", "Process noise", 0.01, 5.0, 0.5, 0.01, "",
-                  "How much the hidden state changes unpredictably between steps.",
-                  "More process noise — the filter trusts observations more (K rises)."),
+                  "Variance of the random step the hidden signal takes each time step. On this page it changes both the world "
+                  "(how much the true signal wanders) and the filter (how much it assumes the signal wanders).",
+                  "More process noise — the true signal wanders more and the filter trusts observations more (K rises)."),
         ParamSpec("R", "R", "Observation noise", 0.1, 10.0, 2.0, 0.1, "",
                   "Variance of the measurement noise.",
                   "More observation noise — the filter trusts the prior more (K falls)."),
@@ -937,6 +990,7 @@ register(ModelRecord(
         ),
     ],
     assumptions=[
+        "The hidden signal is a random walk (each step adds Gaussian noise of variance Q), exactly as the filter assumes.",
         "Linear state transition and observation model.",
         "Gaussian process and observation noise.",
         "Known Q and R (noise covariances).",
@@ -1153,7 +1207,8 @@ register(ModelRecord(
         ParamSpec("alpha", "α", "Learning rate", 0.01, 0.5, 0.1, 0.01, "",
                   "Fraction of prediction error absorbed per trial.", "V converges faster."),
         ParamSpec("n_trials", "N", "Trials", 20, 200, 80, 10, "",
-                  "Number of conditioning trials.", "More data — V converges closer to reward probability."),
+                  "Number of conditioning trials.",
+                  "More trials — you see the long run: with a fixed learning rate V keeps fluctuating around the reward probability."),
         ParamSpec("reward_prob", "p", "Reward probability", 0.1, 1.0, 0.7, 0.05, "",
                   "Probability of reward on each trial.", "V asymptotes toward p."),
     ],
@@ -1186,7 +1241,8 @@ register(ModelRecord(
     ],
     expert=(
         "See the CogViz 'rescorla_wagner' model (closed-form curve) for the analytical version. "
-        "This simulation allows stochastic rewards, extinction, and partial reinforcement schedules."
+        "This simulation allows stochastic rewards and partial reinforcement (reward on only some trials). "
+        "It does not switch reward off partway through, so extinction is not simulated here."
     ),
     references=[
         {"authors": "Rescorla, R. A., & Wagner, A. R.", "year": 1972,
@@ -1196,7 +1252,7 @@ register(ModelRecord(
     presets=[
         {"label": 'Low reward prob. (p=0.3)', "params": {'alpha': 0.1, 'n_trials': 80, 'reward_prob': 0.3}},
         {"label": 'Default (p=0.7)', "params": {'alpha': 0.1, 'n_trials': 80, 'reward_prob': 0.7}},
-        {"label": 'Partial extinction', "params": {'alpha': 0.1, 'n_trials': 80, 'reward_prob': 0.5}},
+        {"label": 'Partial reinforcement (p=0.5)', "params": {'alpha': 0.1, 'n_trials': 80, 'reward_prob': 0.5}},
     ],
     prerequisites=["rescorla_wagner"],
 ))
