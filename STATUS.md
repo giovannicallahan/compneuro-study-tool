@@ -282,3 +282,8 @@ Done since `d4bd4bf`:
 State: 44 models, 1539 tests pass, all 44 pages checked in the browser. HEAD `c91f473`.
 
 Next: hosting (owner's decision), then the link from CogViz's modelling step to `/model/<cogviz_id>`. Ideas not started: 3D phase-space views for the neuron models, more model batches (template `models/batch2_models.py`, see the `compneuro-model-round` skill).
+
+## State 2026-12-01
+
+- Public repo `giovannicallahan/compneuro-study-tool`; live at https://compneuro-study-tool.onrender.com (Render free tier, `render.yaml`).
+- CogViz link added in the local CogViz source; not yet deployed there.
