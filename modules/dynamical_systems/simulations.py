@@ -91,19 +91,19 @@ def run_lif(
     V_thresh: float = -55.0,
     V_reset: float = -75.0,
     V_rest: float = -70.0,
-    R: float = 1.0,
+    R: float = 1.0,  # GΩ; product R (GΩ) × I (pA) = mV
     T: float = 500.0,
     dt: float = 0.1,
 ) -> dict:
     """Integrate the LIF neuron.
 
-    Parameters (mV, ms, pA, MΩ):
+    Parameters (mV, ms, pA, GΩ):
         I_ext   : constant injected current (pA)
         tau_m   : membrane time constant (ms)
         V_thresh: spike threshold (mV)
         V_reset : post-spike reset (mV)
         V_rest  : resting potential (mV)
-        R       : membrane resistance (MΩ)
+        R       : membrane resistance (GΩ); R(GΩ) × I(pA) = mV
         T       : duration (ms)
         dt      : time step (ms)
 

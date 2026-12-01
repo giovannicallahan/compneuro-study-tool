@@ -659,15 +659,15 @@ register(ModelRecord(
     equation_steps=[
         EquationStep(
             r'\tau_m \frac{dV}{dt} = -(V - V_{\text{rest}}) + R \cdot I_{\text{ext}}',
-            'RC circuit equation: V decays toward rest with time constant τ_m, driven up by current I.',
+            'RC circuit equation (R in GΩ, I in pA, so R×I is in mV): V decays toward rest with time constant τ_m, driven up by current I.',
         ),
         EquationStep(
             r'V \ge V_\theta \Rightarrow \text{spike, then } V \leftarrow V_{\text{reset}}',
-            'When V crosses threshold V_θ, record a spike and reset to V_reset.',
+            'When V crosses threshold V_θ, record a spike and reset to V_reset (not V_rest).',
         ),
         EquationStep(
-            r'f \approx \frac{1}{\tau_m \ln\!\left(\frac{R I_{\text{ext}}}{R I_{\text{ext}} - (V_\theta - V_{\text{rest}})}\right)}',
-            'Approximate steady-state firing rate: derived by integrating dV/dt to threshold.',
+            r'f = \frac{1}{\tau_m \ln\!\left(\frac{R I - (V_{\text{reset}} - V_{\text{rest}})}{R I - (V_\theta - V_{\text{rest}})}\right)} \cdot 1000 \text{ Hz}',
+            'Steady-state firing rate (Hz): derived from the time to reach threshold starting from V_reset. Returns 0 when RI ≤ V_θ − V_rest (threshold unreachable).',
         ),
     ],
     assumptions=[
@@ -1288,7 +1288,8 @@ register(ModelRecord(
         ParamSpec("alpha_v", "α_V", "Critic learning rate", 0.01, 0.5, 0.1, 0.01, "",
                   "How fast the value function (critic) updates.", "Faster V convergence."),
         ParamSpec("alpha_pi", "α_π", "Actor learning rate", 0.001, 0.2, 0.05, 0.001, "",
-                  "How fast the policy (actor) updates.", "Faster policy improvement."),
+                  "How fast the policy preferences (actor) update from TD errors.",
+                  "Policy preferences update more aggressively; in environments with real choices this speeds learning but can overshoot."),
         ParamSpec("gamma", "γ", "Discount factor", 0.5, 1.0, 0.9, 0.05, "",
                   "Future reward discounting.", "Higher value estimates across the state space."),
     ],
@@ -1330,8 +1331,8 @@ register(ModelRecord(
         "**Advantage function.**  A(s,a) = Q(s,a) − V(s) is the TD error generalised to full returns. "
         "Using A instead of Q as the actor signal reduces variance (a technique used in A3C, PPO).\n\n"
         "**Striatal actor-critic.**  The dorsal striatum (caudate/putamen) corresponds to the actor; "
-        "the ventral striatum (nucleus accumbens) to the critic. Lesion studies dissociate the two "
-        "(O'Doherty et al., 2004)."
+        "the ventral striatum (nucleus accumbens) to the critic. Human fMRI evidence dissociates the two "
+        "(O'Doherty et al., 2004, instrumental conditioning, Science)."
     ),
     references=[
         {"authors": "Sutton, R. S., & Barto, A. G.", "year": 2018,
@@ -1383,8 +1384,8 @@ register(ModelRecord(
             'Greedy choice: pick the arm with the highest estimated value.',
         ),
         EquationStep(
-            r'a_{\text{UCB}} = \arg\max_a \left[ Q(a) + c\sqrt{\frac{\ln t}{N(a)}} \right]',
-            'UCB1: add an exploration bonus that decreases as arm a is sampled more often.',
+            r'a_{\text{UCB}} = \arg\max_a \left[ Q(a) + \sqrt{\frac{2\ln t}{N(a)}} \right]',
+            'UCB1: add an exploration bonus (√(2 ln t / N(a))) that shrinks as arm a is sampled more often; c = √2 gives the theoretical regret bound.',
         ),
         EquationStep(
             r'Q(a) \leftarrow Q(a) + \frac{r - Q(a)}{N(a)}',

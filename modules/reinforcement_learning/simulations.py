@@ -196,7 +196,7 @@ def run_bandit(
         if t < n_arms:
             a_ucb = t
         else:
-            bonus = np.sqrt(np.log(t + 1) / (N_ucb + 1e-9))
+            bonus = np.sqrt(2.0 * np.log(t + 1) / (N_ucb + 1e-9))
             a_ucb = int(np.argmax(Q_ucb + bonus))
         r_ucb = int(rng.random() < true_means[a_ucb])
         N_ucb[a_ucb] += 1
