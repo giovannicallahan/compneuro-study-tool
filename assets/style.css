@@ -412,11 +412,14 @@ html.theme-light #page-content { background-color: var(--bg) !important; }
     .top-nav-bar { display: flex; }
     #sidebar-col { display: none; }
 
-    /* Reduce the Bootstrap px-5 padding on the main content column */
-    #page-content { padding-left: 1rem !important; padding-right: 1rem !important; }
+    /* 16 px gutters on both sides */
+    #page-content { padding-left: 16px !important; padding-right: 16px !important; }
 
     .model-page { padding: 0; max-width: 100%; }
     .model-title { font-size: 1.3rem; }
+
+    /* Tighter gap between sliders */
+    .model-slider { margin-bottom: 0.1rem !important; }
 
     /* Chart fills full available width */
     .js-plotly-plot, .plotly { width: 100% !important; }
@@ -424,8 +427,12 @@ html.theme-light #page-content { background-color: var(--bg) !important; }
 }
 
 @media (max-width: 375px) {
-    #page-content { padding-left: 1rem !important; padding-right: 1rem !important; }
+    /* 16 px gutters on both sides */
+    #page-content { padding-left: 16px !important; padding-right: 16px !important; }
     .model-page { padding: 0; }
+
+    /* Tighter gap between sliders */
+    .model-slider { margin-bottom: 0.1rem !important; }
 }
 
 /* Search input inside sidebar */
