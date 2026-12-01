@@ -128,7 +128,7 @@ def test_figure_layout_differs_between_themes():
     assert dark_bg != light_bg, (
         f"paper_bgcolor is the same for dark ({dark_bg!r}) and light ({light_bg!r}) themes"
     )
-    assert dark_bg == "#19262a", f"Expected dark paper_bgcolor '#19262a', got {dark_bg!r}"
+    assert dark_bg == "#121c30", f"Expected dark paper_bgcolor '#121c30', got {dark_bg!r}"
     assert light_bg == "#ffffff", f"Expected light paper_bgcolor '#ffffff', got {light_bg!r}"
 
 

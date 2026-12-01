@@ -1,23 +1,23 @@
 /* CompNeuro Study Tool — Dark theme */
 
 :root {
-    --bg:           #111c20;
-    --surface:      #19262a;
-    --surface2:     #1f2f33;
-    --border:       #354448;
-    --text:         #edf0dd;
-    --muted:        #9fb0ac;
-    --accent:       #d4f36a;
-    --accent-ink:   #17221c;
-    --accent2:      #8cddd4;
+    --bg:           #0b1220;
+    --surface:      #121c30;
+    --surface2:     #18243d;
+    --border:       #2a3a5c;
+    --text:         #e8edf7;
+    --muted:        #9aa8c2;
+    --accent:       #f5c065;
+    --accent-ink:   #0b1220;
+    --accent2:      #7cc4ff;
     --danger:       #ff8a80;
-    --warning:      #e8c26a;
-    --hint-bg:      #2a2716;
-    --hint-border:  #e8c26a;
-    --solution-bg:  #16302b;
-    --solution-border: #8cddd4;
-    --code-bg:      #0f191c;
-    --glow:         rgba(212,243,106,0.16);
+    --warning:      #f5c065;
+    --hint-bg:      #2a2414;
+    --hint-border:  #f5c065;
+    --solution-bg:  #10283a;
+    --solution-border: #7cc4ff;
+    --code-bg:      #0a101c;
+    --glow:         rgba(124,196,255,0.16);
     --r-sm: 10px; --r-md: 16px; --r-lg: 24px; --r-pill: 999px;
     --font-head: "Space Grotesk", "DM Sans", system-ui, sans-serif;
     --font-body: "DM Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
@@ -349,23 +349,23 @@ hr { border-color: var(--border) !important; }
 
 /* ── Light mode overrides ──────────────────────────────────────────────── */
 html.theme-light {
-    --bg:              #f3f5ea;
+    --bg:              #f2f5fb;
     --surface:         #ffffff;
-    --surface2:        #eef1e3;
-    --border:          #d3dacb;
-    --text:            #17221c;
-    --muted:           #55635c;
-    --accent:          #3f6212;
+    --surface2:        #e9eef8;
+    --border:          #cfd8ea;
+    --text:            #0f1b33;
+    --muted:           #4c5a75;
+    --accent:          #1d3a8a;
     --accent-ink:      #ffffff;
-    --accent2:         #0f766e;
+    --accent2:         #1558b0;
     --danger:          #b42318;
     --warning:         #8a5a00;
     --hint-bg:         #fbf4dc;
     --hint-border:     #b8891f;
-    --solution-bg:     #e2f3ef;
-    --solution-border: #0f766e;
-    --code-bg:         #f3f5ea;
-    --glow:            rgba(63,98,18,0.14);
+    --solution-bg:     #e3effb;
+    --solution-border: #1558b0;
+    --code-bg:         #f2f5fb;
+    --glow:            rgba(29,58,138,0.14);
     color-scheme: light;
 }
 
@@ -508,12 +508,12 @@ html.theme-light .offcanvas-sidebar .btn-close { filter: none; }
 
 /* Badges: soft pills; text/background pairs pass 4.5:1 in both themes */
 .badge { border-radius: var(--r-pill) !important; font-weight: 600; padding: 0.35em 0.75em; }
-.badge.bg-success   { background-color: #1f4d3f !important; color: #c9f7e6 !important; }
+.badge.bg-success   { background-color: #163d5c !important; color: #cfeaff !important; }
 .badge.bg-warning   { background-color: #57471a !important; color: #ffe9a8 !important; }
 .badge.bg-danger    { background-color: #5c2a2a !important; color: #ffd6d1 !important; }
-.badge.bg-secondary { background-color: #2f4045 !important; color: #dfe8e3 !important; }
+.badge.bg-secondary { background-color: #26344f !important; color: #dfe6f3 !important; }
 
-/* ── Look and feel (v2): rounded, teal and lime ───────────────────────── */
+/* ── Look and feel (v2): rounded, navy and gold ───────────────────────── */
 h1, h2, h3, h4, h5, h6, .model-title, .module-title { font-family: var(--font-head); letter-spacing: -0.02em; }
 a { color: var(--accent2); }
 .card, .alert, .exercise-panel, .code-editor-container, .list-group { border-radius: var(--r-md) !important; }
@@ -548,7 +548,7 @@ a { color: var(--accent2); }
 .form-control::placeholder { color: var(--muted) !important; opacity: 1; }
 .form-select {
     padding-right: 2.4rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%239fb0ac' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m3 6 5 5 5-5'/%3E%3C/svg%3E") !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%239aa8c2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m3 6 5 5 5-5'/%3E%3C/svg%3E") !important;
     background-repeat: no-repeat !important;
     background-position: right 0.9rem center !important;
     background-size: 14px !important;
@@ -587,7 +587,7 @@ a { color: var(--accent2); }
 .model-row-arrow { color: var(--muted); font-size: 1.1rem; flex: none; }
 .model-row:hover .model-row-arrow { color: var(--accent); }
 .level-pill { flex: none; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.2rem 0.55rem; border-radius: var(--r-pill); white-space: nowrap; }
-.level-intro        { background: #1f4d3f; color: #c9f7e6; }
+.level-intro        { background: #163d5c; color: #cfeaff; }
 .level-intermediate { background: #57471a; color: #ffe9a8; }
 .level-advanced     { background: #5c2a2a; color: #ffd6d1; }
 .family { border: 1px solid var(--border); border-radius: var(--r-md); background: color-mix(in srgb, var(--surface) 55%, transparent); overflow: hidden; }
