@@ -19,7 +19,8 @@ It is written for people who are new to modeling and stays useful as a reference
 7. Notes for advanced readers (the Advanced view opens these).
 8. References to the primary sources.
 
-The Beginner and Advanced switch, and light and dark mode, are in the sidebar.
+The Beginner and Advanced switch, and light and dark mode, are in the sidebar. The 17 curve
+models also have a 3D view, which draws the curve across the full range of one parameter.
 
 ## Models
 
@@ -57,7 +58,44 @@ pip install pytest
 pytest
 ```
 
+1,543 tests cover the model records, simulations, guides, the 3D view and the level switch.
+
 The simulations are plain Python with NumPy and SciPy. The interface is built with Dash (Plotly).
+
+### Settings
+
+Environment variables:
+
+- `PORT`: port to serve on (default 8050).
+- `COMPNEURO_DEBUG=1`: Dash debug tools. Never set this on a public host.
+- `COMPNEURO_ENABLE_EDITOR=1`: the in-page Python editor, which runs code on the machine
+  serving the app. It is off by default and must stay off on a public host.
+
+## Hosting
+
+`render.yaml` deploys the app on Render's free plan with
+`gunicorn app:server --workers 2 --timeout 60` (also in `Procfile`).
+
+## Project layout
+
+```
+app.py                       Dash app, home page, routing (/model/<id>)
+models/registry.py           one record per model; the single source for every page
+models/generic_layout.py     the page template
+models/generic_callbacks.py  one set of callbacks for all models
+models/cogviz_models.py      the 17 models shared with CogViz
+models/existing_models.py    the original 15 simulation models
+models/batch*_models.py      12 models added later
+models/guides_*.py           "How to use this model" text
+models/down_effects.py       "when you lower it" captions
+models/surface_view.py       3D view
+components/, assets/         sidebar, panels, styles
+tests/                       pytest suite
+DIRECTION.md, STATUS.md      design direction and build log
+```
+
+To add a model, add a record to the registry (see `models/batch2_models.py` for a
+template); no page or callback code is needed.
 
 ## Limits
 
