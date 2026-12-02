@@ -155,3 +155,14 @@ def test_home_page_builds_and_lists_every_model():
     assert hrefs == {f"/model/{r.id}" for r in all_records()}
     filtered, _style = app._filter_home("drift", "", "")
     assert filtered
+
+
+def test_security_headers_on_every_response():
+    import app as app_module
+    client = app_module.server.test_client()
+    for path in ("/", "/model/hick_hyman", "/_dash-layout"):
+        response = client.get(path)
+        for name in app_module.SECURITY_HEADERS:
+            assert name in response.headers, (path, name)
+    csp = client.get("/").headers["Content-Security-Policy"]
+    assert "object-src 'none'" in csp and "frame-ancestors 'self'" in csp

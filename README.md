@@ -58,7 +58,7 @@ pip install pytest
 pytest
 ```
 
-1,543 tests cover the model records, simulations, guides, the 3D view and the level switch.
+1,544 tests cover the model records, simulations, guides, the 3D view and the level switch.
 
 The simulations are plain Python with NumPy and SciPy. The interface is built with Dash (Plotly).
 
