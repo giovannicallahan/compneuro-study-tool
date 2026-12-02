@@ -9,4 +9,4 @@ scipy==1.17.1
 gunicorn==23.0.0
 # Pulled in by Dash; pinned to the newest versions Dash 2.18 accepts.
 Flask==3.0.3
-Werkzeug==3.0.6
+Werkzeug==3.1.9
