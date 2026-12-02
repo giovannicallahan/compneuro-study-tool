@@ -166,3 +166,15 @@ def test_security_headers_on_every_response():
             assert name in response.headers, (path, name)
     csp = client.get("/").headers["Content-Security-Policy"]
     assert "object-src 'none'" in csp and "frame-ancestors 'self'" in csp
+
+
+def test_model_charts_take_their_height_from_the_page():
+    """A fixed figure height made charts spill over the sliders on phones."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    callbacks = (root / "models" / "generic_callbacks.py").read_text()
+    assert "height=" not in callbacks
+    layout = (root / "models" / "generic_layout.py").read_text()
+    assert "responsive=True" in layout
+    css = (root / "assets" / "style.css").read_text()
+    assert ".fig-chart .dash-graph { overflow: hidden; }" in css

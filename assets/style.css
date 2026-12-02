@@ -626,6 +626,14 @@ a { color: var(--accent2); }
     /* Chart first, and it stays in view while the sliders are moved */
     .fig-chart { order: -1; position: sticky; top: 52px; z-index: 5; background: var(--bg); padding-bottom: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
     .fig-chart .dash-graph, .fig-chart .js-plotly-plot { min-height: 0 !important; height: 250px !important; }
+    /* Nothing drawn by the chart may reach past its box onto the sliders. */
+    .fig-chart .dash-graph { overflow: hidden; }
+    /* A shadow under the pinned chart shows that the sliders pass beneath it. */
+    .fig-chart { box-shadow: 0 10px 12px -8px rgba(0, 0, 0, 0.55); }
+    /* A finger on the chart scrolls the page; it does not zoom the chart. */
+    .fig-chart .js-plotly-plot .draglayer { pointer-events: none; }
+    /* A slider label that is jumped to stops below the pinned chart. */
+    .fig-controls .model-slider { scroll-margin-top: 380px; }
     .fig-chart p { margin-bottom: 0.25rem; font-size: 0.76rem !important; }
 }
 

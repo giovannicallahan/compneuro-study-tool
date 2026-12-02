@@ -69,7 +69,7 @@ def _make_figure_callback(app, record) -> None:
             data = _record.simulate(params)
         except Exception as exc:
             fig = go.Figure()
-            apply_theme(fig, theme, height=320,
+            apply_theme(fig, theme,
                         xaxis_title=_record.x_label,
                         yaxis_title=_record.y_label)
             return fig, f"Simulation error: {exc}"
@@ -94,7 +94,7 @@ def _make_figure_callback(app, record) -> None:
                 line=dict(color=_C[0], width=2.5),
             ))
 
-        apply_theme(fig, theme, height=340,
+        apply_theme(fig, theme,
                     xaxis_title=_record.x_label,
                     yaxis_title=_record.y_label)
         if traces:

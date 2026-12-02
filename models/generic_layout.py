@@ -280,7 +280,10 @@ def _figure_section(r: ModelRecord) -> html.Div:
                 dcc.Graph(
                     id=f"model-fig-{r.id}",
                     config={"displayModeBar": False},
-                    style={"minHeight": "320px"},
+                    # The box sets the height (340 px here, 250 px on phones in
+                    # style.css); the figure has no height of its own.
+                    responsive=True,
+                    style={"height": "340px"},
                 ),
                 html.P(
                     id=f"model-fig-caption-{r.id}",
