@@ -7,6 +7,7 @@ import dash_bootstrap_components as dbc
 from dash import ALL, Input, Output, State, ctx, dcc, html, no_update
 
 import config
+import security
 
 # ---------------------------------------------------------------------------
 # App initialisation
@@ -45,8 +46,14 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "SAMEORIGIN",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "Strict-Transport-Security": "max-age=31536000",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
 }
+
+
+# Request size cap and per-visitor rate limit (see security.py).
+security.init(server)
 
 
 @server.after_request
@@ -152,7 +159,7 @@ app.clientside_callback(
 def render_page(pathname, theme):
     from components.sidebar import make_sidebar
 
-    path = pathname or "/"
+    path = pathname[:200] if isinstance(pathname, str) and pathname else "/"
     sidebar = make_sidebar(path, is_light=(theme == "light"))  # desktop copy
 
     # Generic model page  /model/<id>
@@ -280,7 +287,7 @@ def _home_page():
             ]),
             html.Div([
                 dbc.Input(id="home-search", placeholder="Search models", type="search",
-                          debounce=False),
+                          debounce=False, maxLength=80),
                 dbc.Select(id="home-family-filter",
                            options=[{"label": "All families", "value": "all"}] +
                                    [{"label": f, "value": f} for f in all_families],
@@ -320,7 +327,7 @@ _HOME_DEFAULT_STYLE = {"display": "flex", "flexDirection": "column", "gap": "1.2
 )
 def _filter_home(search, family_filter, level_filter):
     from models.registry import all_records
-    search = (search or "").strip().lower()
+    search = (search if isinstance(search, str) else "")[:80].strip().lower()
     # "all" is the no-filter choice; an empty value made the select render blank
     family_filter = "" if family_filter in (None, "all") else family_filter
     level_filter = "" if level_filter in (None, "all") else level_filter

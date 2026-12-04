@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 from dash import Input, Output, dcc, html
 
 from components.dark_theme import apply_theme
-from models.registry import ModelRecord, all_records
+from models.registry import ModelRecord, all_records, clean_params
 
 N_SWEEP = 25   # values of the swept parameter
 N_X = 60       # points along the x axis
@@ -128,9 +128,8 @@ def _make_callback(app, record: ModelRecord) -> None:
         Input("theme-store", "data"),
     )
     def _update(sweep, *args, _r=record):
-        theme = args[-1] or "dark"
-        params = {p.name: (v if v is not None else p.default)
-                  for p, v in zip(_r.params, args[:-1])}
+        theme = "light" if args[-1] == "light" else "dark"
+        params = clean_params(_r, args[:-1])
         spec = next((p for p in _r.params if p.name == sweep), _r.params[0])
         fig = build_surface(_r, params, spec.name, theme)
         caption = (f"Surface of {_r.y_label} against {_r.x_label} and "

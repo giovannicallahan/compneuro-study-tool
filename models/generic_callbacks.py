@@ -21,7 +21,7 @@ from dash import Input, Output, State, ctx, html, no_update
 
 from components.dark_theme import apply_theme
 from models.generic_layout import _fmt
-from models.registry import get, all_records, default_params
+from models.registry import get, all_records, default_params, clean_params, clean_value
 
 _C = ["#58a6ff", "#f85149", "#3fb950", "#ffa657", "#d2a8ff"]
 
@@ -62,17 +62,17 @@ def _make_figure_callback(app, record) -> None:
     )
     def _update_fig(*args, _record=record):
         # Last positional arg is the theme; the rest are slider values.
-        theme = args[-1] or "dark"
-        slider_values = args[:-1]
-        params = {p.name: v for p, v in zip(_record.params, slider_values)}
+        theme = "light" if args[-1] == "light" else "dark"
+        params = clean_params(_record, args[:-1])
         try:
             data = _record.simulate(params)
-        except Exception as exc:
+        except Exception:
             fig = go.Figure()
             apply_theme(fig, theme,
                         xaxis_title=_record.x_label,
                         yaxis_title=_record.y_label)
-            return fig, f"Simulation error: {exc}"
+            # No error text on the page: it can name files and internals.
+            return fig, "This setting could not be simulated. Try Reset."
 
         x = np.asarray(data.get("x", []))
         y = np.asarray(data.get("y", []))
@@ -135,6 +135,7 @@ def _make_one_display_callback(app, sid: str, p) -> None:
         if value is None:
             _prev_slider_values[_sid] = _p.default
             return _fmt(_p.default), ""
+        value = clean_value(_p, value)
         prev = _prev_slider_values.get(_sid)
         _prev_slider_values[_sid] = value
         if prev is None or abs(value - prev) < 1e-12:
@@ -214,7 +215,7 @@ def _make_qa_callback(app, model_id: str, q_idx: int) -> None:
         prevent_initial_call=True,
     )
     def _toggle(n_clicks, current_style):
-        if current_style and current_style.get("display") == "none":
+        if isinstance(current_style, dict) and current_style.get("display") == "none":
             return {"display": "block", "marginTop": "0.5rem"}
         return {"display": "none"}
 

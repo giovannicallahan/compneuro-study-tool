@@ -68,13 +68,28 @@ Environment variables:
 
 - `PORT`: port to serve on (default 8050).
 - `COMPNEURO_DEBUG=1`: Dash debug tools. Never set this on a public host.
-- `COMPNEURO_ENABLE_EDITOR=1`: the in-page Python editor, which runs code on the machine
-  serving the app. It is off by default and must stay off on a public host.
+- `COMPNEURO_RATE_LIMIT`: chart requests allowed per visitor address per minute (default 600).
 
 ## Hosting
 
-`render.yaml` deploys the app on Render's free plan with
-`gunicorn app:server --workers 2 --timeout 60` (also in `Procfile`).
+`render.yaml` deploys the app on Render's free plan with gunicorn (the same command is in
+`Procfile`). The free plan puts the app to sleep after 15 minutes without a visit, so
+`.github/workflows/keep-awake.yml` visits it every 10 minutes.
+
+## Safety limits
+
+The app has no accounts, stores nothing and runs no visitor code. To keep one visitor or one
+script from overwhelming it:
+
+- every slider value is checked on the server and pulled back inside the slider's range before a
+  simulation runs (`clean_params` in `models/registry.py`);
+- each visitor address is limited to 600 chart requests a minute (about 50 page loads), and
+  request bodies to 64 KB
+  (`security.py`);
+- gunicorn stops a request after 30 seconds and restarts each worker after about 2,000 requests;
+- every response carries security headers, including a content security policy (`app.py`).
+
+These stop a single script. A flood from many addresses at once is handled by the host's network.
 
 ## Project layout
 

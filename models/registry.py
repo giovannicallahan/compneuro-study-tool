@@ -134,6 +134,32 @@ def default_params(record: ModelRecord) -> dict[str, float]:
     return {p.name: p.default for p in record.params}
 
 
+def clean_value(spec: ParamSpec, value) -> float:
+    """One slider value made safe: a finite number inside the slider's range.
+
+    The browser only ever sends values the slider allows, but a request can be
+    written by hand. Anything that is not a finite number becomes the default;
+    anything outside the range is pulled back to the nearest end.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return spec.default
+    # A whole number of any length compares safely; only a float can be NaN or infinite.
+    if isinstance(value, float) and not math.isfinite(value):
+        return spec.default
+    if value <= spec.min:
+        return spec.min
+    if value >= spec.max:
+        return spec.max
+    return float(value) if isinstance(value, int) and not isinstance(spec.default, int) else value
+
+
+def clean_params(record: ModelRecord, values) -> dict[str, float]:
+    """Slider values in the record's parameter order -> a safe params dict."""
+    values = list(values)
+    return {p.name: clean_value(p, values[i] if i < len(values) else None)
+            for i, p in enumerate(record.params)}
+
+
 # ---------------------------------------------------------------------------
 # Import all model definitions (each file calls register())
 # ---------------------------------------------------------------------------
