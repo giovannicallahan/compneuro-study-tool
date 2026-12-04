@@ -1,7 +1,7 @@
 # Exact versions, the ones the test suite runs against. Dependabot
 # (.github/dependabot.yml) opens a pull request when an update is released.
 dash==2.18.2
-dash-bootstrap-components==1.7.1
+dash-bootstrap-components==2.0.4
 plotly==5.24.1
 numpy==1.26.4
 scipy==1.17.1
