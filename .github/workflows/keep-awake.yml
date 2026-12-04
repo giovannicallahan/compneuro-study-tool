@@ -1,0 +1,33 @@
+# Visits the live site every 10 minutes so Render's free plan does not put it
+# to sleep (it sleeps after 15 minutes without a visit; waking takes about 30 s).
+# GitHub may run a scheduled job a few minutes late, so the site can still nod
+# off now and then. GitHub also pauses schedules in a repository with no
+# activity for 60 days; a commit, or "Enable workflow" on the Actions tab,
+# starts it again.
+name: Keep the site awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+# The job only makes one web request. It needs no access to the repository.
+permissions: {}
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: true
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Visit the home page
+        run: |
+          code=$(curl --silent --show-error --output /dev/null \
+            --write-out "%{http_code}" --max-time 90 \
+            --retry 2 --retry-delay 10 --retry-all-errors \
+            https://compneuro-study-tool.onrender.com/)
+          echo "The site answered with status $code"
+          test "$code" = "200"

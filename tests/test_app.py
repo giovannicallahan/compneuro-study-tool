@@ -290,3 +290,9 @@ def test_no_code_runner_ships_with_the_app():
         text = path.read_text()
         assert "exec(" not in text and "eval(" not in text.replace("_eval(", ""), path
     assert "dash-ace" not in (root / "requirements.txt").read_text()
+
+
+def test_keep_awake_job_has_no_repository_access():
+    import pathlib
+    wf = (pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows" / "keep-awake.yml").read_text()
+    assert "permissions: {}" in wf and "secrets." not in wf and "uses:" not in wf
